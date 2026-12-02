@@ -146,7 +146,7 @@ void setup() {
   }
   pinMode(PIN_CLK, OUTPUT);
   pinMode(PIN_SO, INPUT);
-  pinMode(PIN_ESTOP, INPUT);  // R17 1M pulls it low: unwired = off
+  pinMode(PIN_ESTOP, INPUT);  // R17 100k pulls it low: unwired = off
   attachInterrupt(digitalPinToInterrupt(PIN_ESTOP), estopISR, FALLING);  // a press shorter than a loop tick still latches
 
   Serial.begin(115200);

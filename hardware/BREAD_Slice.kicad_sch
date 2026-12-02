@@ -14471,7 +14471,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1M"
+		(property "Value" "100k"
 			(at 231.14 203.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14515,7 +14515,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0805FR-071ML"
+		(property "MPN" "RC0805FR-07100KL"
 			(at 228.6 201.93 0)
 			(hide yes)
 			(show_name no)
@@ -15514,7 +15514,7 @@
 			)
 		)
 	)
-	(text "E_STOP (J2.6): high = run. Low or unwired = heaters off (R17 1M).\nJP1 BENCH: close only off-loaf (pulls the line up through R18).\nD2 reads ESTOP_BUF through R19; firmware cannot drive the bus line."
+	(text "E_STOP (J2.6): high = run. Low or unwired = heaters off (R17 100k).\nJP1 BENCH: close only off-loaf (pulls the line up through R18).\nD2 reads ESTOP_BUF through R19; firmware cannot drive the bus line."
 		(exclude_from_sim no)
 		(at 208.28 226.06 0)
 		(effects
