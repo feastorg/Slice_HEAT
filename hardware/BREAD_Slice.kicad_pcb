@@ -10819,7 +10819,7 @@
 				)
 			)
 		)
-		(property "Value" "1M"
+		(property "Value" "100k"
 			(at 0 1.65 270)
 			(layer "F.Fab")
 			(uuid "9282bd03-a87d-462b-8516-c3c4f6724b4a")
@@ -10865,7 +10865,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0805FR-071ML"
+		(property "MPN" "RC0805FR-07100KL"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
