@@ -3247,7 +3247,7 @@
 		(tags "solder jumper open")
 		(property "Reference" "JP1"
 			(at 2.15 0.15 0)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "24c0bdfc-8be8-4d68-b861-59a897894f6d")
 			(effects
 				(font
@@ -19752,6 +19752,17 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "4260f0a8-ef1b-41f3-bf98-9e2ac46a984a")
+	)
+	(gr_text "OPEN IN LOAF"
+		(at 133.4 105.85 0)
+		(layer "F.SilkS")
+		(uuid "4e811e92-192f-4367-9ac7-576774ded3d4")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
 	)
 	(gr_text "INT"
 		(at 128.014 94.1341 315)
