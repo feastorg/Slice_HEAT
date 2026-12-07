@@ -2590,7 +2590,7 @@
 		(descr "SOT, 5 Pin (JEDEC MO-178 Var AA https://www.jedec.org/document_search?search_api_views_fulltext=MO-178)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "U7"
-			(at 3.1 0 0)
+			(at -4 1 0)
 			(layer "F.SilkS")
 			(uuid "1d0c21ea-0440-4df3-94db-949990095f42")
 			(effects
