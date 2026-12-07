@@ -13644,7 +13644,7 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 124.46) (xy 261.62 124.46)
+			(xy 246.38 124.46) (xy 264.16 124.46)
 		)
 		(stroke
 			(width 0)
@@ -13684,7 +13684,7 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 142.24) (xy 261.62 142.24)
+			(xy 246.38 142.24) (xy 264.16 142.24)
 		)
 		(stroke
 			(width 0)
@@ -13862,7 +13862,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "180uF"
+		(property "Value" "180u 25V"
 			(at 233.68 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13954,7 +13954,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF"
+		(property "Value" "10u 25V X7R"
 			(at 248.92 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14026,7 +14026,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 261.62 133.35 0)
+		(at 264.16 133.35 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14036,7 +14036,7 @@
 		(dnp no)
 		(uuid "435caf2b-a338-4886-8c98-b50f9d2c1c41")
 		(property "Reference" "C9"
-			(at 264.16 132.08 0)
+			(at 266.7 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14046,8 +14046,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF"
-			(at 264.16 134.62 0)
+		(property "Value" "10u 25V X7R"
+			(at 266.7 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14058,7 +14058,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14069,7 +14069,7 @@
 			)
 		)
 		(property "Datasheet" "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR71E106KA12-01.pdf"
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14080,7 +14080,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14091,7 +14091,7 @@
 			)
 		)
 		(property "MPN" "GRM31CR71E106KA12L"
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14178,7 +14178,7 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 124.46) (xy 261.62 129.54)
+			(xy 264.16 124.46) (xy 264.16 129.54)
 		)
 		(stroke
 			(width 0)
@@ -14188,7 +14188,7 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 137.16) (xy 261.62 142.24)
+			(xy 264.16 137.16) (xy 264.16 142.24)
 		)
 		(stroke
 			(width 0)
@@ -15455,7 +15455,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 213.36 184.15 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16535,7 +16535,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF"
+		(property "Value" "1u 25V X7R"
 			(at 322.58 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16922,7 +16922,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF"
+		(property "Value" "1u 25V X7R"
 			(at 353.06 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17774,7 +17774,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 393.7 179.07 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18647,7 +18647,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 373.38 222.25 0)
 			(show_name no)
 			(do_not_autoplace no)
