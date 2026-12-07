@@ -70,7 +70,7 @@ the loaf; leave it open in a loaf.
 - Heater supply polarity: J6 pin 2 is + (VHTR+), pin 1 is - (VHTR-).
   Reversed, the TVS D2 and
   the MOSFET body diodes with the freewheel diodes conduct straight
-  across the supply until the external fuse opens, and C7 (polarised)
+  across the supply until the external fuse opens, and C18 (polarised)
   is reverse biased. There is no reverse-polarity protection on the
   board: check the polarity before connecting the supply.
 
