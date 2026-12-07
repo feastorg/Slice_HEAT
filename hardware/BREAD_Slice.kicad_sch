@@ -6106,7 +6106,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "SparkFun-LED:WS2812B_5050"
+		(symbol "KMLib_IC_Digital:WS2812B_4020_RGB_LED"
 			(pin_names
 				(offset 0.254)
 			)
@@ -6116,41 +6116,27 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "D"
-				(at 5.08 5.715 0)
+				(at 7.874 -3.81 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
-					(justify right bottom)
 				)
 			)
-			(property "Value" "WS2812B_5050"
-				(at 1.27 -5.715 0)
+			(property "Value" "WS2812B_4020_RGB_LED"
+				(at 9.906 -6.604 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
-					(justify left top)
 				)
 			)
-			(property "Footprint" "KMLib_IC_SMD:WS2812-5050-4PIN"
-				(at 1.27 -7.62 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left top)
-				)
-			)
-			(property "Datasheet" "https://cdn.sparkfun.com/datasheets/BreakoutBoards/WS2812B.pdf"
-				(at 2.54 -9.525 0)
+			(property "Footprint" "KMLib_IC_SMD:WS2812B-4020"
+				(at -16.51 -8.89 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -6161,7 +6147,19 @@
 					(justify left top)
 				)
 			)
-			(property "Description" "RGB LED with integrated controller"
+			(property "Datasheet" "https://www.lcsc.com/product-detail/C965557.html"
+				(at -33.02 -10.795 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+			)
+			(property "Description" "Worldsemi WS2812B-4020 side-emitting RGB LED with integrated controller, 4.0 x 2.0 mm, one-wire 800 kbit/s GRB, VDD 3.7 to 5.3 V"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -6172,7 +6170,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "RGB LED NeoPixel addressable"
+			(property "ki_keywords" "RGB LED NeoPixel addressable WS2812B-4020 side-emitting side-view"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -6183,7 +6181,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "LED*WS2812*PLCC*5.0x5.0mm*P3.2mm*"
+			(property "ki_fp_filters" "WS2812B-4020*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -6194,7 +6192,7 @@
 					)
 				)
 			)
-			(symbol "WS2812B_5050_0_0"
+			(symbol "WS2812B_4020_RGB_LED_0_0"
 				(text "RGB"
 					(at 2.286 -4.191 0)
 					(effects
@@ -6204,7 +6202,7 @@
 					)
 				)
 			)
-			(symbol "WS2812B_5050_0_1"
+			(symbol "WS2812B_4020_RGB_LED_0_1"
 				(polyline
 					(pts
 						(xy 1.27 -2.54) (xy 1.778 -2.54)
@@ -6301,7 +6299,7 @@
 					)
 				)
 			)
-			(symbol "WS2812B_5050_1_1"
+			(symbol "WS2812B_4020_RGB_LED_1_1"
 				(pin power_in line
 					(at 0 7.62 270)
 					(length 2.54)
@@ -6312,7 +6310,7 @@
 							)
 						)
 					)
-					(number "1"
+					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6330,7 +6328,7 @@
 							)
 						)
 					)
-					(number "2"
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6348,7 +6346,7 @@
 							)
 						)
 					)
-					(number "3"
+					(number "4"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6366,7 +6364,7 @@
 							)
 						)
 					)
-					(number "4"
+					(number "1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -7069,6 +7067,193 @@
 					)
 					(fill
 						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "power:GNDPWR"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "GNDPWR"
+				(at 0 -3.302 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GNDPWR\" , global ground"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global ground"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "GNDPWR_0_1"
+				(polyline
+					(pts
+						(xy -1.016 -1.27) (xy -1.27 -2.032) (xy -1.27 -2.032)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.508 -1.27) (xy -0.762 -2.032) (xy -0.762 -2.032)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.27) (xy 0 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.27) (xy -0.254 -2.032) (xy -0.254 -2.032)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.508 -1.27) (xy 0.254 -2.032) (xy 0.254 -2.032)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 -1.27) (xy -1.016 -1.27) (xy -1.016 -1.27)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 -1.27) (xy 0.762 -2.032) (xy 0.762 -2.032) (xy 0.762 -2.032)
+					)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GNDPWR_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
 					)
 				)
 			)
@@ -8854,7 +9039,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Module:Arduino_Nano"
+		(property "Footprint" "KMLib_Boards_Modules:Arduino_Nano_Headers"
 			(at 40.64 154.94 0)
 			(hide yes)
 			(show_name no)
@@ -9246,7 +9431,7 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
+		(lib_id "power:GNDPWR")
 		(at 54.61 50.8 0)
 		(unit 1)
 		(body_style 1)
@@ -9267,7 +9452,7 @@
 				)
 			)
 		)
-		(property "Value" "GND"
+		(property "Value" "GNDPWR"
 			(at 54.737 55.1942 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9299,7 +9484,7 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Power symbol creates a global label with name \"GNDPWR\" , global ground"
 			(at 54.61 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -9760,7 +9945,7 @@
 				)
 			)
 		)
-		(property "Value" ""
+		(property "Value" "AP63205"
 			(at 31.75 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9770,7 +9955,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:TSOT-23-6"
+		(property "Footprint" "KMLib_IC_SMD:SOIC_05WU-7_DIO"
 			(at 31.75 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -11200,7 +11385,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SparkFun-LED:WS2812B_5050")
+		(lib_id "KMLib_IC_Digital:WS2812B_4020_RGB_LED")
 		(at 48.26 68.58 0)
 		(unit 1)
 		(body_style 1)
@@ -11220,7 +11405,7 @@
 				)
 			)
 		)
-		(property "Value" "WS2812B_5050"
+		(property "Value" "WS2812B-4020"
 			(at 39.37 62.23 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11230,7 +11415,7 @@
 				)
 			)
 		)
-		(property "Footprint" "KMLib_IC_SMD:WS2812-5050-4PIN"
+		(property "Footprint" "KMLib_IC_SMD:WS2812B-4020"
 			(at 49.53 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -11242,7 +11427,7 @@
 				(justify left top)
 			)
 		)
-		(property "Datasheet" "https://cdn.sparkfun.com/datasheets/BreakoutBoards/WS2812B.pdf"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C965557.html"
 			(at 50.8 78.105 0)
 			(hide yes)
 			(show_name no)
@@ -11254,7 +11439,7 @@
 				(justify left top)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Worldsemi WS2812B-4020 side-emitting RGB LED with integrated controller, 4.0 x 2.0 mm, one-wire 800 kbit/s GRB, VDD 3.7 to 5.3 V"
 			(at 48.26 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -11265,17 +11450,17 @@
 				)
 			)
 		)
-		(pin "3"
-			(uuid "36caf54b-bb0e-4dda-a7bd-a43243edfd4c")
-		)
-		(pin "4"
+		(pin "1"
 			(uuid "153d0834-fa82-4fd2-a35d-e0d92a809c8b")
 		)
-		(pin "1"
+		(pin "2"
 			(uuid "412cacb0-8abb-46b1-9417-5ccb3d2dde73")
 		)
-		(pin "2"
+		(pin "3"
 			(uuid "b4b52b78-b28b-4ee3-9783-291fde97af7e")
+		)
+		(pin "4"
+			(uuid "36caf54b-bb0e-4dda-a7bd-a43243edfd4c")
 		)
 		(instances
 			(project "BREAD_Slice"
@@ -13459,7 +13644,7 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 124.46) (xy 261.62 124.46)
+			(xy 246.38 124.46) (xy 264.16 124.46)
 		)
 		(stroke
 			(width 0)
@@ -13499,7 +13684,7 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 142.24) (xy 261.62 142.24)
+			(xy 246.38 142.24) (xy 264.16 142.24)
 		)
 		(stroke
 			(width 0)
@@ -13666,7 +13851,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6ba88cee-9a0b-48fa-b087-c4656d99eea6")
-		(property "Reference" "C7"
+		(property "Reference" "C18"
 			(at 233.68 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13677,7 +13862,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "180uF"
+		(property "Value" "180u 25V"
 			(at 233.68 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13741,7 +13926,7 @@
 		(instances
 			(project "BREAD_Slice"
 				(path "/66043bca-a260-4915-9fce-8a51d324c687"
-					(reference "C7")
+					(reference "C18")
 					(unit 1)
 				)
 			)
@@ -13769,7 +13954,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF"
+		(property "Value" "10u 25V X7R"
 			(at 248.92 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13841,7 +14026,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 261.62 133.35 0)
+		(at 264.16 133.35 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13851,7 +14036,7 @@
 		(dnp no)
 		(uuid "435caf2b-a338-4886-8c98-b50f9d2c1c41")
 		(property "Reference" "C9"
-			(at 264.16 132.08 0)
+			(at 266.7 132.08 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13861,8 +14046,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF"
-			(at 264.16 134.62 0)
+		(property "Value" "10u 25V X7R"
+			(at 266.7 134.62 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13873,7 +14058,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13884,7 +14069,7 @@
 			)
 		)
 		(property "Datasheet" "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR71E106KA12-01.pdf"
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13895,7 +14080,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13906,7 +14091,7 @@
 			)
 		)
 		(property "MPN" "GRM31CR71E106KA12L"
-			(at 261.62 133.35 0)
+			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13993,7 +14178,7 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 124.46) (xy 261.62 129.54)
+			(xy 264.16 124.46) (xy 264.16 129.54)
 		)
 		(stroke
 			(width 0)
@@ -14003,7 +14188,7 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 137.16) (xy 261.62 142.24)
+			(xy 264.16 137.16) (xy 264.16 142.24)
 		)
 		(stroke
 			(width 0)
@@ -14022,7 +14207,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "49b6154e-7040-41d9-9946-649523e24f22")
-		(property "Reference" "NT1"
+		(property "Reference" "NT2"
 			(at 233.68 154.94 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14084,7 +14269,7 @@
 		(instances
 			(project "BREAD_Slice"
 				(path "/66043bca-a260-4915-9fce-8a51d324c687"
-					(reference "NT1")
+					(reference "NT2")
 					(unit 1)
 				)
 			)
@@ -14207,7 +14392,7 @@
 		)
 		(uuid "0c8b40fa-e484-486c-a311-6a8e5e6ace1c")
 	)
-	(text "NT1: the only PGND-GND joint, on the board at the\nQ2/Q4 sources. Heater current stays off J2 and HS1."
+	(text "NT2: the only PGND-GND joint, on the board at the\nQ2/Q4 sources. Heater current stays off J2 and HS1."
 		(exclude_from_sim no)
 		(at 246.38 154.94 0)
 		(effects
@@ -15270,7 +15455,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 213.36 184.15 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16350,7 +16535,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF"
+		(property "Value" "1u 25V X7R"
 			(at 322.58 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16737,7 +16922,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF"
+		(property "Value" "1u 25V X7R"
 			(at 353.06 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17589,7 +17774,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 393.7 179.07 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18462,7 +18647,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 373.38 222.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18828,7 +19013,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e0bc331b-3f3f-4daa-b1ea-61ce9ed05b27")
-		(property "Reference" "C17"
+		(property "Reference" "C7"
 			(at 66.04 67.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18839,7 +19024,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 66.04 69.85 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18850,7 +19035,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
 			(at 63.5 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -18903,7 +19088,7 @@
 		(instances
 			(project "BREAD_Slice"
 				(path "/66043bca-a260-4915-9fce-8a51d324c687"
-					(reference "C17")
+					(reference "C7")
 					(unit 1)
 				)
 			)
@@ -19083,9 +19268,9 @@
 			)
 		)
 	)
-	(text "C17: WS2812B VDD decoupling\n(datasheet p.5), at D1.1"
+	(text "C7: WS2812B-4020 VDD decoupling,\n100 nF within 6 mm of D1.2 (VDD)"
 		(exclude_from_sim no)
-		(at 68.58 66.04 0)
+		(at 68.58 74.93 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20276,6 +20461,283 @@
 			(justify right bottom)
 		)
 		(uuid "23c36028-7d50-4d37-a9a8-e1f1e6bb853e")
+	)
+	(symbol
+		(lib_id "Device:NetTie_2")
+		(at 46.99 50.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3a7e57de-258b-4516-9693-e5b8f06e5b89")
+		(property "Reference" "NT1"
+			(at 46.99 52.705 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "NetTie_2"
+			(at 46.99 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "NetTie:NetTie-2_SMD_Pad2.0mm"
+			(at 46.99 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 46.99 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Net tie, 2 pins"
+			(at 46.99 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "dfd9f0e4-adfb-4036-b6ad-c9dd3de522f8")
+		)
+		(pin "2"
+			(uuid "922f3ab3-ff44-4186-918f-361911130220")
+		)
+		(instances
+			(project "BREAD_Slice"
+				(path "/66043bca-a260-4915-9fce-8a51d324c687"
+					(reference "NT1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 41.91 50.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ce89563d-703a-4b0c-a1fe-91dcda389d5a")
+		(property "Reference" "#PWR0305"
+			(at 41.91 57.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 42.037 55.1942 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 41.91 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 41.91 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 41.91 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "51a9565f-81ca-4d21-91ae-1466052f144e")
+		)
+		(instances
+			(project "BREAD_Slice"
+				(path "/66043bca-a260-4915-9fce-8a51d324c687"
+					(reference "#PWR0305")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 41.91 50.8) (xy 44.45 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8eecb666-300d-46a7-94c0-785961237b4c")
+	)
+	(wire
+		(pts
+			(xy 49.53 50.8) (xy 52.07 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "88c74c90-cb58-4969-8f96-eddf8e779ef3")
+	)
+	(wire
+		(pts
+			(xy 52.07 50.8) (xy 54.61 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "278a4a7e-5cc0-4d37-820a-0892d59dde9f")
+	)
+	(junction
+		(at 54.61 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "7ca33864-1f50-4bf4-851b-eb2b2de85c83")
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 52.07 50.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "de0cdffb-e86f-4015-804f-ca206bfd244a")
+		(property "Reference" "#FLG03"
+			(at 52.07 48.895 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 52.07 46.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 52.07 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 52.07 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 52.07 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3b7ec8b8-b1c6-48e0-93af-2f184820f2f1")
+		)
+		(instances
+			(project "BREAD_Slice"
+				(path "/66043bca-a260-4915-9fce-8a51d324c687"
+					(reference "#FLG03")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(junction
+		(at 52.07 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "865f3014-c1eb-4dad-953e-7f1583946898")
 	)
 	(sheet_instances
 		(path "/"

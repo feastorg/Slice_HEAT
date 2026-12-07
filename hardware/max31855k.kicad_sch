@@ -2011,7 +2011,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n 50V X7R"
 			(at 162.56 52.07 0)
 			(show_name no)
 			(do_not_autoplace no)

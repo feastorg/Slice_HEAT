@@ -22,7 +22,9 @@ output.
   fan, pump) relies on the on-board freewheel diodes D3/D4 alone, and they
   are B340A parts rated 3 A average: keep inductive loads to 3 A per
   channel.
-- PGND meets the logic ground at one point on the board (NT1).
+- PGND meets the logic ground at one point on the board (NT2).
+- The bus ground (J2 pins 1, 5 and 10, GNDPWR) meets the logic ground
+  only at NT1, beside the buck converter.
 - FET heat: the drain tabs of Q2-Q4 sit on 1.74-1.93 cm2 of 1 oz
   copper each (F.Cu and B.Cu, joined by thermal vias; Q1 4.95 cm2), less
   than the 1 in2 of 2 oz behind the datasheets' RθJA. At 3.5 A and
@@ -68,7 +70,7 @@ the loaf; leave it open in a loaf.
 - Heater supply polarity: J6 pin 2 is + (VHTR+), pin 1 is - (VHTR-).
   Reversed, the TVS D2 and
   the MOSFET body diodes with the freewheel diodes conduct straight
-  across the supply until the external fuse opens, and C7 (polarised)
+  across the supply until the external fuse opens, and C18 (polarised)
   is reverse biased. There is no reverse-polarity protection on the
   board: check the polarity before connecting the supply.
 
