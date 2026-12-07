@@ -1,18 +1,78 @@
+# DC Heating Element Controller (HEAT)
 
-# DC heating Element Controller Slice
-
-DC heating Element Controller Slice for BREAD.
-
-## Introduction
-
-Two-channel controller for resistive DC heating elements, with a
-MAX31855K thermocouple input per channel. Each channel has a high-side
+HEAT runs two resistive DC heaters from a 12 V supply, each with a type K
+thermocouple read by its own MAX31855K. Each channel has a high-side
 P-channel MOSFET (AOD4185) that is on only while the bus E-stop and the
 Nano's enable are both high, and a low-side N-channel MOSFET (AOD4184A)
 switched by the Nano's PWM. A B340A freewheel diode sits across each
 output.
 
-## Ratings
+**Board:** S, 70 × 100 mm · **MCU:** Arduino Nano ·
+**Generation:** G3 · details in [`slice.yaml`](slice.yaml)
+
+**Site:** [schematic, board renders, fab outputs and case](https://feastorg.github.io/Slice_HEAT/)
+
+## Connections
+
+J4-J6 and J3 sit on the right-hand edge, top to bottom, and wires enter
+from that edge; each position is marked on the silkscreen. The bus socket
+on this board is J2.
+
+| Ref | Label on the board | What it carries |
+| --- | --- | --- |
+| J4 | HTR1+ / HTR1- | heater 1: pin 2 HTR1+, pin 1 HTR1- |
+| J5 | HTR2+ / HTR2- | heater 2: pin 2 HTR2+, pin 1 HTR2- |
+| J6 | VHTR+ / VHTR- | 12 V heater supply in: **pin 2 VHTR+**, pin 1 VHTR- (PGND) |
+| J3 | TC2- TC2+ TC1- TC1+ GND TH2 GND TH1 | pins 5/6 TC1+/TC1- (U2), pins 7/8 TC2+/TC2- (U3), pins 1/2 TH1 (TMSTR1)/GND, pins 3/4 TH2 (TMSTR2)/GND |
+| J1 | 5V I2C Connector (back) | JST SH, 4 pin: pin 1 GND, 2 +5V, 3 I2C_DAT, 4 I2C_CLK |
+
+J4-J6 are Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973): 2-position
+push-in, 5 mm pitch, 24 A, 0.2-4 mm2 rigid or 0.2-2.5 mm2 flexible
+wire, 10 mm strip length. J3 is a Phoenix Contact PT 1,5/ 8-3,5-H
+(8-position push-in, 3.5 mm pitch); its pin 1 (TH1) is the bottom
+position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
+
+## Nano pin map
+
+| Pin | Net | Purpose |
+| --- | --- | --- |
+| D2 | ESTOP_SNS | E-stop input (buffered bus E_STOP), LOW = stop |
+| D3 | INT | bus INT |
+| D4 | SYNC | bus SYNC |
+| D5 | LED | WS2812B status LED |
+| D6 | SS2 | thermocouple 2 chip select |
+| D7 | DATA | MAX31855 SO |
+| D8 | SS1 | thermocouple 1 chip select |
+| D9 | CLK | MAX31855 clock (software SPI, 3.3 V shifted) |
+| D10 | PWM2 | heater 2 low-side gate |
+| D11 | PWM1 | heater 1 low-side gate |
+| D12 | HTR_EN | high = high-side switches may turn on |
+| A0 / A1 | TMSTR1 / TMSTR2 | thermistor inputs (unused by the sketch) |
+| A4 / A5 | I2C_DAT / I2C_CLK | bus I2C |
+
+## Status
+
+- Built: not yet built. The silkscreen title reads
+  `BREAD Slice / Heating Element / Controller / SLC_HEAT / R1 11-2026`.
+- Tested: no bench records yet. The sketch compiles but has not run on
+  hardware. The 3.5 A thermal check is
+  [#4](https://github.com/feastorg/Slice_HEAT/issues/4).
+- Known issues:
+  [#4](https://github.com/feastorg/Slice_HEAT/issues/4) (bench check at
+  3.5 A),
+  [#5](https://github.com/feastorg/Slice_HEAT/issues/5) (firmware past
+  the draft),
+  [#10](https://github.com/feastorg/Slice_HEAT/issues/10) (core v1
+  follow-ups: passives, buck values and silk title).
+
+## Use
+
+Firmware: [`firmware/HEAT.ino`](firmware/HEAT.ino), a draft. It reads the
+e-stop (D2 on a Nano) with no internal pull-up, as
+[Slice firmware](https://github.com/feastorg/bread-infra/blob/main/spec/slice/firmware.md#e-stop-input)
+requires of a G3 board.
+
+### Ratings
 
 - Heater supply: 12 V only, on its own terminal block J6 (VHTR+ and
   VHTR- = PGND), not from the bus. Fit an external 8 A slow-blow fuse
@@ -35,75 +95,43 @@ output.
   both channels at 3.5 A for 30 minutes with a thermocouple on each FET
   tab (Q1-Q4).
 
-## Connections
-
-Wires enter all four terminal blocks from the right-hand board edge;
-each position is marked on the silkscreen.
-
-| Terminal | Pin | Signal | Use |
-|---|---|---|---|
-| J4 | 2 / 1 | HTR1+ / HTR1- | heater 1 |
-| J5 | 2 / 1 | HTR2+ / HTR2- | heater 2 |
-| J6 | 2 / 1 | VHTR+ / VHTR- (PGND) | 12 V heater supply in |
-| J3 | 5 / 6 | TC1+ / TC1- | type K thermocouple, channel 1 (U2) |
-| J3 | 7 / 8 | TC2+ / TC2- | type K thermocouple, channel 2 (U3) |
-| J3 | 1 / 2, 3 / 4 | TMSTR1 (TH1) / GND, TMSTR2 (TH2) / GND | thermistor inputs (R1/R2 pull-ups to +5V) |
-
-J4-J6 are Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973): 2-position
-push-in, 5 mm pitch, 24 A, 0.2-4 mm2 rigid or 0.2-2.5 mm2 flexible
-wire, 10 mm strip length. J3 is a Phoenix Contact PT 1,5/ 8-3,5-H
-(8-position push-in, 3.5 mm pitch).
-
-E-stop: the bus E_STOP line (J2.6) must be high for the heaters to run.
-Unwired, a 100 k pull-down (R17) holds it low and the heaters stay off: the
-SN74LVC1G17's input leakage (up to 5 µA) lifts it at most 0.5 V, below the
-1.51 V low threshold.
-JP1 (BENCH, open by default) pulls the line high through R18 (10 k) for use off
-the loaf; leave it open in a loaf.
-
-## Warnings
+### Warnings
 
 - Thermocouples: use insulated (sheathed or ungrounded-junction) probes.
   A junction touching a live heater conductor puts up to 12 V on T+/T-,
   far past the MAX31855's absolute maximum of VCC + 0.3 V (3.6 V on its
   3.3 V supply), and can destroy it.
 - Heater supply polarity: J6 pin 2 is + (VHTR+), pin 1 is - (VHTR-).
-  Reversed, the TVS D2 and
-  the MOSFET body diodes with the freewheel diodes conduct straight
-  across the supply until the external fuse opens, and C18 (polarised)
-  is reverse biased. There is no reverse-polarity protection on the
-  board: check the polarity before connecting the supply.
+  Reversed, the TVS D2 and the MOSFET body diodes with the freewheel
+  diodes conduct straight across the supply until the external fuse
+  opens, and C18 (polarised) is reverse biased. There is no
+  reverse-polarity protection on the board: check the polarity before
+  connecting the supply.
 
-## Pin map (Arduino Nano, A1)
+### E-stop
 
-| Nano pin | Signal | Function |
-|---|---|---|
-| D11 | PWM1 | heater 1 low-side gate |
-| D10 | PWM2 | heater 2 low-side gate |
-| D12 | HTR_EN | high = high-side switches may turn on |
-| D2 | ESTOP_SNS | buffered E-stop, input (high = run) |
-| D9 | CLK | MAX31855 clock (software SPI, 3.3 V shifted) |
-| D7 | DATA | MAX31855 SO |
-| D8 | SS1 | thermocouple 1 chip select |
-| D6 | SS2 | thermocouple 2 chip select |
-| D5 | LED | WS2812B status LED |
-| A0 / A1 | TMSTR1 / TMSTR2 | thermistor inputs (unused by the sketch) |
-| A4 / A5 | I2C | bus I2C (slice address 6) |
+The bus E_STOP line (J2.6) must be high for the heaters to run.
+Unwired, a 100 k pull-down (R17) holds it low and the heaters stay off: the
+SN74LVC1G17's input leakage (up to 5 µA) lifts it at most 0.5 V, below the
+1.51 V low threshold.
+JP1 (BENCH, open by default, marked OPEN IN LOAF) pulls the line high
+through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 
-## Usage
+### Running the sketch
 
 > **Draft firmware.** `firmware/HEAT.ino` is a minimal first sketch: it
 > compiles but has not run on hardware, and it needs review and revision.
 > Still to come: per-channel I2C reads (a read now returns channel 1
 > only, and an I2C write sets both channels), a command watchdog, and the
-> port to bread-slice-core.
+> port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
 
 Build `firmware/HEAT.ino` for an Arduino Nano (`arduino:avr:nano`). Over
 serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
 for both; ramp 0 steps straight to the target). The sketch prints
 setpoint, temperature and duty for both channels once a second. It drops
 HTR_EN and both PWMs on a thermocouple fault or above 100 C; that fault
-holds until the next command.
+holds until the next command. Its I2C address is 6, the slice's default
+in `slice.yaml`.
 
 The E-stop latches. E_STOP low (polled every 250 ms, and caught between
 polls by a falling edge on D2/INT0) turns both heaters off and sets both
@@ -112,16 +140,3 @@ the E-stop does not restart anything: clear the latch with `C` on serial
 or the single byte 0x43 over I2C (it clears only with E_STOP high), or
 reset the Nano, then send a new target. The hardware cut through the
 high-side P-FETs works without the sketch.
-
-## Documentation
-
-Please refer to the [docs](/docs) for more info.
-
----
-
-<div align="center">
-  <p>
-    <img src="https://img.shields.io/badge/Developed_by-UWO--FAST--et--al-orange" alt="Developed by UWO-FAST et al.">
-    <img src="https://img.shields.io/badge/Powered_by-Open_Source-blue" alt="Powered by Open Source">
-  </p>
-</div>
