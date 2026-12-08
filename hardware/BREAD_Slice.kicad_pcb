@@ -3201,7 +3201,7 @@
 		(path "/8546dd41-4f49-45ae-9454-e1bc97ad45cd")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")
-		(attr smd)
+		(attr smd exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_text user "Heat Sink"
 			(at -0.1 6.845 0)
@@ -8609,6 +8609,17 @@
 			(uuid "d3cd8e3e-c7da-442b-940d-5813944d1246")
 		)
 		(embedded_fonts no)
+		(model "${KMLIB_LOCAL}/3dmodels/IC_SMD.3dshapes/WS2812B-4020.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0805_2012Metric"
 		(layer "F.Cu")

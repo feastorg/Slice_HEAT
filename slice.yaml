@@ -1,5 +1,5 @@
-# slice.yaml: BREAD Slice manifest, schema 2.2 (bread-infra spec/slice/slice-manifest-spec.md)
-schema_version: '2.2'
+# slice.yaml: BREAD Slice manifest, schema 2.3 (bread-infra spec/slice/slice-manifest-spec.md)
+schema_version: '2.3'
 id: slice-heat
 name: DC Heating Element Controller
 summary: Two-channel DC heating element controller with thermocouple feedback.
@@ -17,6 +17,10 @@ hardware:
   mcu:
     form_factor: nano
   core: v1
+  heights:
+    J4: 13.5
+    J5: 13.5
+    J6: 13.5
 interfaces:
   host:
     address_default: 6
