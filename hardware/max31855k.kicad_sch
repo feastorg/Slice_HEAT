@@ -274,162 +274,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Device:FerriteBead_Small"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "FB"
-				(at 1.905 1.27 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "Device_Ferrite_Bead_Small"
-				(at 1.905 -1.27 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Footprint" ""
-				(at -1.778 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Inductor_* L_* *Ferrite*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "FerriteBead_Small_0_1"
-				(polyline
-					(pts
-						(xy -1.8288 0.2794) (xy -1.1176 1.4986) (xy 1.8288 -0.2032) (xy 1.1176 -1.4224) (xy -1.8288 0.2794)
-					)
-					(stroke
-						(width 0)
-						(type solid)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 0.889) (xy 0 1.2954)
-					)
-					(stroke
-						(width 0)
-						(type solid)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 -1.27) (xy 0 -0.7874)
-					)
-					(stroke
-						(width 0)
-						(type solid)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "FerriteBead_Small_1_1"
-				(pin passive line
-					(at 0 2.54 270)
-					(length 1.27)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 0 -2.54 90)
-					(length 1.27)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "Sensor_Temperature:MAX31855KASA"
 			(pin_names
 				(offset 1.016)
@@ -1028,7 +872,7 @@
 	)
 	(wire
 		(pts
-			(xy 167.64 76.2) (xy 163.83 76.2)
+			(xy 176.53 76.2) (xy 163.83 76.2)
 		)
 		(stroke
 			(width 0)
@@ -1058,16 +902,6 @@
 	)
 	(wire
 		(pts
-			(xy 176.53 76.2) (xy 172.72 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8ed88b37-8b9a-4d42-aafe-7ea35b1fdb22")
-	)
-	(wire
-		(pts
 			(xy 154.94 76.2) (xy 163.83 76.2)
 		)
 		(stroke
@@ -1085,16 +919,6 @@
 			(type default)
 		)
 		(uuid "c301f746-12fa-4601-9142-0b0d5067fd38")
-	)
-	(wire
-		(pts
-			(xy 176.53 63.5) (xy 172.72 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cd8d3d2b-aa99-4632-aa47-7cda0600fbb6")
 	)
 	(wire
 		(pts
@@ -1118,7 +942,7 @@
 	)
 	(wire
 		(pts
-			(xy 167.64 63.5) (xy 163.83 63.5)
+			(xy 176.53 63.5) (xy 163.83 63.5)
 		)
 		(stroke
 			(width 0)
@@ -1416,90 +1240,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:FerriteBead_Small")
-		(at 170.18 63.5 90)
-		(mirror x)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d7cbb2a8-ee3e-4ad2-b110-efdf52fcba32")
-		(property "Reference" "FB3"
-			(at 170.18 57.4802 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Ferrite_Bead_Small"
-			(at 170.18 59.7916 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
-			(at 170.18 61.722 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 170.18 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 170.18 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "f5dc0823-31ef-43cb-a152-e7db6311b7b4")
-		)
-		(pin "2"
-			(uuid "c3f2acf6-5604-414b-b5e8-ae6c27550862")
-		)
-		(instances
-			(project "BREAD_Slice"
-				(path "/66043bca-a260-4915-9fce-8a51d324c687/4588b4d2-49e6-4905-a0ab-852203e4b842"
-					(reference "FB3")
-					(unit 1)
-				)
-				(path "/66043bca-a260-4915-9fce-8a51d324c687/be5e51a3-eaec-485c-861e-c31f2b14404a"
-					(reference "FB1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R_US")
 		(at 105.41 78.74 0)
 		(mirror y)
@@ -1598,7 +1338,7 @@
 		(dnp no)
 		(uuid "f673eb76-ceb6-49e7-80f7-1114f6ecfc14")
 		(property "Reference" "C6"
-			(at 160.909 69.9516 0)
+			(at 166.37 69.9516 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1609,7 +1349,7 @@
 			)
 		)
 		(property "Value" "0.01 uF"
-			(at 160.909 72.263 0)
+			(at 166.37 72.263 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1752,90 +1492,6 @@
 				)
 				(path "/66043bca-a260-4915-9fce-8a51d324c687/be5e51a3-eaec-485c-861e-c31f2b14404a"
 					(reference "R3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:FerriteBead_Small")
-		(at 170.18 76.2 90)
-		(mirror x)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "f9304d4d-b0b5-4c35-9ffd-749ac965a55d")
-		(property "Reference" "FB4"
-			(at 170.18 83.82 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Ferrite_Bead_Small"
-			(at 170.18 80.01 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
-			(at 170.18 74.422 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 170.18 76.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 170.18 76.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "e68962c4-db16-44ee-abff-22cbe58506a1")
-		)
-		(pin "1"
-			(uuid "3c72f936-a5ed-4e16-bcf2-7b3d632d427f")
-		)
-		(instances
-			(project "BREAD_Slice"
-				(path "/66043bca-a260-4915-9fce-8a51d324c687/4588b4d2-49e6-4905-a0ab-852203e4b842"
-					(reference "FB4")
-					(unit 1)
-				)
-				(path "/66043bca-a260-4915-9fce-8a51d324c687/be5e51a3-eaec-485c-861e-c31f2b14404a"
-					(reference "FB2")
 					(unit 1)
 				)
 			)
