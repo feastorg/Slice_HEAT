@@ -5,7 +5,7 @@
 	(uuid "fd4e2ead-d03a-4fb3-9c61-bb8bfcbf4b63")
 	(paper "A4")
 	(title_block
-		(title "BREAD Slice / Heating Element Controller / SLC_HEAT")
+		(title "SLC_HEAT G3 r1")
 		(date "2026-12")
 		(rev "G3 r1")
 	)
