@@ -9577,7 +9577,7 @@
 		(embedded_fonts no)
 		(model "${KMLIB_LOCAL}/3dmodels/Connectors.3dshapes/1990973.stp"
 			(offset
-				(xyz -2.3 3.53 6.75)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
@@ -9774,7 +9774,7 @@
 		(embedded_fonts no)
 		(model "${KMLIB_LOCAL}/3dmodels/Connectors.3dshapes/1990973.stp"
 			(offset
-				(xyz -2.3 3.53 6.75)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
@@ -11620,7 +11620,7 @@
 		(embedded_fonts no)
 		(model "${KMLIB_LOCAL}/3dmodels/Connectors.3dshapes/1990973.stp"
 			(offset
-				(xyz -2.3 3.53 6.75)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
