@@ -5731,7 +5731,7 @@
 		(path "/49b6154e-7040-41d9-9946-649523e24f22")
 		(sheetname "/")
 		(sheetfile "BREAD_Slice.kicad_sch")
-		(attr exclude_from_pos_files allow_missing_courtyard)
+		(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
 		(net_tie_pad_groups "1, 2")
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_poly
@@ -19185,7 +19185,7 @@
 		(path "/3a7e57de-258b-4516-9693-e5b8f06e5b89")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")
-		(attr exclude_from_pos_files allow_missing_courtyard)
+		(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
 		(net_tie_pad_groups "1, 2")
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_poly
