@@ -15181,6 +15181,20 @@
 			)
 		)
 		(property ki_fp_filters "C_*")
+		(property "MPN" "C3216X5R1E226M160AB"
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "99e819c2-6c7c-4411-aae4-4e7031a109fc")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(path "/e3782e5b-4fc4-4be7-aca2-72372ad458b1")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")
@@ -15981,7 +15995,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf"
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
@@ -15999,6 +16013,19 @@
 			(layer "B.Fab")
 			(hide yes)
 			(uuid "c17997cf-6a71-4f69-a4a1-a072074355cb")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "MPN" "AP63205WU-7"
+			(at 0 0 180)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1f8feba0-04cf-465e-974b-5fc70ac5c60b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -17937,6 +17964,20 @@
 			)
 		)
 		(property ki_fp_filters "C_*")
+		(property "MPN" "CC1206KRX7R9BB104"
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "559fe7ca-b2fa-41f2-b54b-84f9dd2be5a7")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(path "/2652242f-bdfd-4285-8d2a-ef528f3cd86e")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")
@@ -18351,6 +18392,20 @@
 			)
 		)
 		(property ki_fp_filters "C_*")
+		(property "MPN" "C3216X5R1C226M160AB"
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "a8c8ec14-9004-49db-8365-939ca1f16186")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(path "/32d4b980-678b-4a51-a970-9fff003bbb30")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")
@@ -18765,6 +18820,20 @@
 			)
 		)
 		(property ki_fp_filters "C_*")
+		(property "MPN" "C3216X5R1C226M160AB"
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "284697a0-e765-4c6f-b52c-23998de38ead")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(path "/bd6296d5-5edf-4cf1-99fb-e05739a3220a")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")
@@ -19250,7 +19319,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://pim.murata.com/asset/pim4/inductor/J(E)TE243A-9104_PDF_INDUCTOR"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -19279,6 +19348,20 @@
 			)
 		)
 		(property ki_fp_filters "Choke_* *Coil* Inductor_* L_*")
+		(property "MPN" "DFE322520FD-4R7M=P2"
+			(at 0 0 180)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "1019c434-e6f9-4453-9b03-fcfa3bea6640")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(path "/aa9de001-57be-438d-986c-720fcbdf25a1")
 		(sheetname "Root")
 		(sheetfile "BREAD_Slice.kicad_sch")

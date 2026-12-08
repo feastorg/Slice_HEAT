@@ -9630,6 +9630,17 @@
 				)
 			)
 		)
+		(property "MPN" "CC1206KRX7R9BB104"
+			(at 41.91 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "766a2e42-9241-46e8-ba83-c178ff8e0475")
 		)
@@ -9881,6 +9892,17 @@
 				)
 			)
 		)
+		(property "MPN" "C3216X5R1C226M160AB"
+			(at 41.91 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3d96a997-232e-43ee-b261-6a270fd83c5e")
 		)
@@ -9945,7 +9967,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf"
 			(at 31.75 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -9957,6 +9979,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 31.75 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "AP63205WU-7"
 			(at 31.75 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -10517,7 +10550,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://pim.murata.com/asset/pim4/inductor/J(E)TE243A-9104_PDF_INDUCTOR"
 			(at 41.91 100.33 0)
 			(hide yes)
 			(show_name no)
@@ -10529,6 +10562,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 41.91 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "DFE322520FD-4R7M=P2"
 			(at 41.91 100.33 0)
 			(hide yes)
 			(show_name no)
@@ -11026,6 +11070,17 @@
 				)
 			)
 		)
+		(property "MPN" "C3216X5R1C226M160AB"
+			(at 59.69 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "5a58e73a-61d1-4d6b-aab0-3595da43b69d")
 		)
@@ -11507,6 +11562,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 17.78 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "C3216X5R1E226M160AB"
 			(at 17.78 68.58 0)
 			(hide yes)
 			(show_name no)
