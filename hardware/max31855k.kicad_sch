@@ -1273,7 +1273,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 104.394 78.994 90)
 			(hide yes)
 			(show_name no)
@@ -1284,7 +1284,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.yageogroup.com/content/datasheet/asset/file/pyu-rc_group_51_rohs_l"
 			(at 105.41 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -1296,6 +1296,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 105.41 78.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "RC0805FR-0710KL"
 			(at 105.41 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -1345,10 +1356,10 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
-		(property "Value" "0.01 uF"
+		(property "Value" "10n 50V C0G"
 			(at 166.37 72.263 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1356,10 +1367,10 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 162.8648 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -1370,7 +1381,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://yageogroup.com/component-documentation/download/datasheet/C0805C103J5GACTU?lang=en"
 			(at 163.83 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -1382,6 +1393,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 163.83 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "C0805C103J5GACTU"
 			(at 163.83 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -1445,7 +1467,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 98.044 61.214 90)
 			(hide yes)
 			(show_name no)
@@ -1456,7 +1478,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.yageogroup.com/content/datasheet/asset/file/pyu-rc_group_51_rohs_l"
 			(at 99.06 60.96 0)
 			(hide yes)
 			(show_name no)
@@ -1468,6 +1490,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 99.06 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "RC0805FR-0710KL"
 			(at 99.06 60.96 0)
 			(hide yes)
 			(show_name no)
