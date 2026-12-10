@@ -19,6 +19,11 @@ EXTRA_OPS=--banner -1 --log $(OUT_DIR)/kibot.log -E BOARD=$(BOARD) $(DEBUG)
 # no preflights (ERC and DRC are for the board, and the first run did them).
 PANEL_PCB=$(OUT_DIR)/Panel/$(BOARD)_panel.kicad_pcb
 PANEL_OPS=--banner -1 --log $(OUT_DIR)/kibot_panel.log -E BOARD=$(BOARD) $(DEBUG) -s all
+# bread-infra, for scripts/jlc_align.py and its table: CI checks it out beside the board as _bread-infra.
+# For a local run, point it at a bread-infra clone: make pcb_fab INFRA=../../bread-infra
+INFRA?=../_bread-infra
+# The panel run's KiBot config: config.kibot.yaml with the board's JLC rotations and origins (jlc_align.py).
+JLC_ALIGN=$(OUT_DIR)/jlc_align.kibot.yaml
 PRJ_SCH=BREAD_Slice.kicad_sch
 PRJ_PCB=BREAD_Slice.kicad_pcb
 
@@ -38,12 +43,16 @@ sch_fab:
 
 # pcb_fab also makes the JLC order files in Generated/JLC (docs/jlc-ordering.md): the BOM and the
 # hand-assembly list from the board, then the Gerber zip, the CPL and the renders from the JLC panel.
+# It starts by checking every JLC part against JLC's own footprint (jlc_align.py): it fails on a part
+# not yet checked or not aligned, and writes the alignment report and the panel run's rotation rules.
 pcb_fab:
+	python3 $(INFRA)/scripts/jlc_align.py check .. --kibot $(JLC_ALIGN) \
+		--report $(OUT_DIR)/JLC/$(BOARD)_JLC_alignment.csv
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
 		print_pcb gerbers excellon_drill gerber_drills position \
 		board_top_png board_bottom_png \
 		jlc_bom hand_assembly jlc_panel
-	$(KIBOT) $(PANEL_OPS) -e $(PRJ_SCH) -b $(PANEL_PCB) -d $(OUT_DIR) \
+	$(KIBOT) $(PANEL_OPS) -c $(JLC_ALIGN) -e $(PRJ_SCH) -b $(PANEL_PCB) -d $(OUT_DIR) \
 		jlc_zip jlc_cpl jlc_panel_top jlc_panel_bottom
 
 erc_and_fab:

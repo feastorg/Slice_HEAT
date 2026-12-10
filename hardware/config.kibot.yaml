@@ -27,6 +27,15 @@ filters:
       - column: LCSC
         regex: '^C\d+$'
 
+  # The CPL's rotations. Here KiBot's built-in JLC table, as `_rot_footprint_jlcpcb`; pcb_fab's panel run replaces
+  # this filter with one rule per C-number from bread-infra's data/jlc-placement.csv (scripts/jlc_align.py,
+  # docs/jlc-ordering.md "Placement alignment").
+  - name: jlc_rotations
+    comment: "JLC's rotations: KiBot's built-in table, replaced in the panel run"
+    type: rot_footprint
+    negative_bottom: false
+    mirror_bottom: true
+
 outputs:
   - name: "print_sch"
     comment: "Print schematic (PDF)"
@@ -306,7 +315,7 @@ outputs:
         quote_all: true
 
   - name: jlc_cpl
-    comment: "JLC placement (CPL) file for the parts in the JLC BOM, with JLC's rotations"
+    comment: "JLC placement (CPL) file for the parts in the JLC BOM, with JLC's rotations and origins"
     type: position
     dir: JLC
     options:
@@ -316,7 +325,7 @@ outputs:
       separate_files_for_front_and_back: false
       only_smd: false
       exclude_filter: jlc_parts
-      pre_transform: _rot_footprint_jlcpcb
+      pre_transform: jlc_rotations
       use_aux_axis_as_origin: false
       columns:
         - id: Ref
