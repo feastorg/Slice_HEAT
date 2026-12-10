@@ -112,8 +112,8 @@ requires of a G3 board.
 
 The bus E_STOP line (J2.6) must be high for the heaters to run.
 Unwired, a 100 k pull-down (R17) holds it low and the heaters stay off: the
-SN74LVC1G17's input leakage (up to 5 µA) lifts it at most 0.5 V, below the
-1.51 V low threshold.
+74LVC1G17's input leakage (up to 5 µA) lifts it at most 0.5 V, below the
+1.21 V low threshold.
 JP1 (BENCH, open by default, marked OPEN IN LOAF) pulls the line high
 through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 
