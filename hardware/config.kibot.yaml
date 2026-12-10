@@ -174,6 +174,54 @@ outputs:
   # output shares its name, and the files of two boards never do. @BOARD@ is the board's repo name, which
   # hardware/Makefile passes with -E BOARD=...; without it, the KiCad file name (definitions, at the end).
   # DNP parts are in none of them. See docs/jlc-ordering.md.
+  #
+  # The Gerbers and the CPL are made from the panel (jlc_panel), in a second KiBot run on the panel's PCB that
+  # hardware/Makefile's pcb_fab does; the BOM and the hand-assembly list from the board.
+  - name: jlc_panel
+    comment: "The board in a JLC panel: 5 mm rails on its two side edges, mouse bites, fiducials, tooling holes"
+    type: panelize
+    dir: Panel
+    run_by_default: false
+    options:
+      output: "@BOARD@_panel.%x"
+      configs:
+        - name: jlc
+          layout:
+            type: grid
+            rows: 1
+            cols: 1
+          # The side edges are the board's top and bottom in KiCad: x runs from the bus edge to the front
+          # edge (spec/slice/formats.yaml, "Board frame"). No rail on the bus or front edge.
+          framing:
+            type: railstb
+            width: 5
+            space: 2
+          tabs:
+            type: spacing
+            width: 3
+            spacing: 25
+          # Holes tangent to the board edge, so the board's outline stays as drawn.
+          cuts:
+            type: mousebites
+            drill: 0.5
+            spacing: 0.8
+            offset: -0.25
+          # 3 per side, on the rails: KiKit puts them on both sides, at three of the four corners.
+          fiducials:
+            type: 3fid
+            hoffset: 15
+            voffset: 3.85
+            coppersize: 1
+            opening: 2
+          tooling:
+            type: 4hole
+            hoffset: 5
+            voffset: 2.5
+            size: 2
+          # KiKit works on a polygon of the board; this puts the outline's arcs back, so it stays as drawn.
+          post:
+            reconstructarcs: true
+
   - name: jlc_gerbers
     comment: "Gerbers for JLC (zipped by jlc_zip)"
     type: gerber
@@ -319,6 +367,27 @@ outputs:
       bottom: true
       mirror: true
       output: "board_bottom.png"
+
+  # The JLC panel, top and bottom, to see the rails: made in the panel run, like the JLC Gerbers.
+  - name: jlc_panel_top
+    type: pcbdraw
+    dir: JLC
+    run_by_default: false
+    options:
+      format: png
+      dpi: 150
+      output: "@BOARD@_JLC_panel_top.png"
+
+  - name: jlc_panel_bottom
+    type: pcbdraw
+    dir: JLC
+    run_by_default: false
+    options:
+      format: png
+      dpi: 150
+      bottom: true
+      mirror: true
+      output: "@BOARD@_JLC_panel_bottom.png"
 
 # Default values for the @NAME@ tags above; `kibot -E NAME=value` overrides them.
 ...

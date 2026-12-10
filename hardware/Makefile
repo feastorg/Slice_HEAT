@@ -15,6 +15,10 @@ OUT_DIR=Generated
 # The board's name for the JLC files: the GitHub repo in CI, else the folder above hardware/.
 BOARD?=$(or $(notdir $(GITHUB_REPOSITORY)),$(notdir $(patsubst %/,%,$(dir $(CURDIR)))))
 EXTRA_OPS=--banner -1 --log $(OUT_DIR)/kibot.log -E BOARD=$(BOARD) $(DEBUG)
+# The JLC panel's PCB, made by the jlc_panel output, and the options for the KiBot run on it: its own log, and
+# no preflights (ERC and DRC are for the board, and the first run did them).
+PANEL_PCB=$(OUT_DIR)/Panel/$(BOARD)_panel.kicad_pcb
+PANEL_OPS=--banner -1 --log $(OUT_DIR)/kibot_panel.log -E BOARD=$(BOARD) $(DEBUG) -s all
 PRJ_SCH=BREAD_Slice.kicad_sch
 PRJ_PCB=BREAD_Slice.kicad_pcb
 
@@ -32,12 +36,15 @@ sch_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
 		print_sch interactive_bom bom_html bom_csv
 
-# pcb_fab also makes the JLC order files in Generated/JLC (docs/jlc-ordering.md).
+# pcb_fab also makes the JLC order files in Generated/JLC (docs/jlc-ordering.md): the BOM and the
+# hand-assembly list from the board, then the Gerber zip, the CPL and the renders from the JLC panel.
 pcb_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
 		print_pcb gerbers excellon_drill gerber_drills position \
 		board_top_png board_bottom_png \
-		jlc_zip jlc_bom jlc_cpl hand_assembly
+		jlc_bom hand_assembly jlc_panel
+	$(KIBOT) $(PANEL_OPS) -e $(PRJ_SCH) -b $(PANEL_PCB) -d $(OUT_DIR) \
+		jlc_zip jlc_cpl jlc_panel_top jlc_panel_bottom
 
 erc_and_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
