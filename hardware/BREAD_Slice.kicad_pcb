@@ -12031,7 +12031,7 @@
 				)
 			)
 		)
-		(property "Value" "SN74LVC1G17DBV"
+		(property "Value" "74LVC1G17"
 			(at 0 2.4 0)
 			(layer "F.Fab")
 			(uuid "75b8a42f-0421-44de-bbd1-989b19eca1a9")
@@ -12042,7 +12042,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf"
+		(property "Datasheet" "https://www.diodes.com/assets/Datasheets/74LVC1G17.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -12077,7 +12077,7 @@
 				)
 			)
 		)
-		(property "MPN" "SN74LVC1G17DBVR"
+		(property "MPN" "74LVC1G17W5-7"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -12089,7 +12089,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C7836"
+		(property "LCSC" "C151394"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
