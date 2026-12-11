@@ -85,6 +85,10 @@ requires of a G3 board.
 - PGND meets the logic ground at one point on the board (NT2).
 - The bus ground (J2 pins 1, 5 and 10, GNDPWR) meets the logic ground
   only at NT1, beside the buck converter.
+- Copper: 1 oz (35 µm) on both layers of a 1.6 mm board. The
+  narrowest cut through the heater supply (VHTR) and return (PGND)
+  copper is 4.79 mm, a rise of about 9 K at 7 A by IPC-2221 (external
+  layers); each channel's own path rises 6.5 K or less at 3.5 A.
 - FET heat: the drain tabs of Q2-Q4 sit on 1.74-1.93 cm2 of 1 oz
   copper each (F.Cu and B.Cu, joined by thermal vias; Q1 4.95 cm2), less
   than the 1 in2 of 2 oz behind the datasheets' RθJA. At 3.5 A and
