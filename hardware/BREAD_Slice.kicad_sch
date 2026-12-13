@@ -9189,17 +9189,17 @@
 	)
 	(symbol
 		(lib_id "Graphic:Logo_Open_Hardware_Small")
-		(at 393.7 254.0 0)
+		(at 401.32 261.62 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim yes)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "00000000-0000-0000-0000-00005fe4a934")
 		(property "Reference" "#SYM1"
-			(at 393.7 247.015 0)
+			(at 401.32 254.635 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9210,7 +9210,7 @@
 			)
 		)
 		(property "Value" "Logo_Open_Hardware_Small"
-			(at 393.7 259.715 0)
+			(at 401.32 267.335 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9220,8 +9220,8 @@
 				)
 			)
 		)
-		(property "Footprint" "Symbol:OSHW-Symbol_6.7x6mm_SilkScreen"
-			(at 393.7 254.0 0)
+		(property "Footprint" ""
+			(at 401.32 261.62 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9232,7 +9232,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 393.7 254.0 0)
+			(at 401.32 261.62 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9243,7 +9243,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 393.7 254.0 0)
+			(at 401.32 261.62 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
