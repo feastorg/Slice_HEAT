@@ -14411,7 +14411,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR71E106KA12-01.pdf"
+		(property "Datasheet" ""
 			(at 246.38 133.35 0)
 			(hide yes)
 			(show_name no)
@@ -14433,7 +14433,7 @@
 				)
 			)
 		)
-		(property "MPN" "1206B106K250CT"
+		(property "MPN" "CC1206KKX7R8BB106"
 			(at 246.38 133.35 0)
 			(hide yes)
 			(show_name no)
@@ -14444,7 +14444,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2443257"
+		(property "LCSC" "C70462"
 			(at 246.38 133.35 0)
 			(hide yes)
 			(show_name no)
@@ -14514,7 +14514,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR71E106KA12-01.pdf"
+		(property "Datasheet" ""
 			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
@@ -14536,7 +14536,7 @@
 				)
 			)
 		)
-		(property "MPN" "1206B106K250CT"
+		(property "MPN" "CC1206KKX7R8BB106"
 			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
@@ -14547,7 +14547,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2443257"
+		(property "LCSC" "C70462"
 			(at 264.16 133.35 0)
 			(hide yes)
 			(show_name no)
