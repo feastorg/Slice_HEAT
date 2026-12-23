@@ -54,6 +54,10 @@ position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
 
 - Built: not yet built. The silkscreen title reads
   `BREAD Slice / Heating Element / Controller / SLC_HEAT / R1 11-2026`.
+- Assembly: snap the JLC panel's rails off and sand the edge before soldering the
+  hand parts; a break-off tab sits partly in front of D1.
+  Hold J1 while snapping: the other tab sits in front of its mounting pad next
+  to pin 4 (SCL).
 - Tested: no bench records yet. The sketch compiles but has not run on
   hardware. The 3.5 A thermal check is
   [#4](https://github.com/feastorg/Slice_HEAT/issues/4).
