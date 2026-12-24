@@ -266,7 +266,7 @@ int main()
     run(300);
     CHECK(send("OFF").empty());
     CHECK(offNow() && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
-    for (const char *bad : {"OFF 0", "OFF 3", "OFF1", "OFF 1 2", "OFF x", "OFF,1", "OFFC", "off", "OFF 0,60,0", "OFF 1,0,60"})
+    for (const char *bad : {"OFF 0", "OFF 3", "OFF1", "OFF 1 2", "OFF x", "OFF,1", "OFFC", "OFF 12", "OFFF", "O FF", "OF", "OFF 0,60,0", "OFF 1,0,60"})
     {
         send("0,60,0");
         CHECK(send(bad).substr(0, 4) == "ERR:" && target[0] == 60 && target[1] == 60);
@@ -276,7 +276,7 @@ int main()
     struct { const char *before, *after; float t0, t1; } offs[] = {
         {"OF", "F\n", 0, 0}, {"", "OFF\n", 0, 0}, {"OFF ", "1\n", 0, 60}, {"OFF 2", "\n", 60, 0},
         {"0,0", ",0\n", 60, 60}, {"1,0,0", "\n", 60, 60}, {"OFF ", "3\n", 60, 60}, {"OFF", " C\n", 60, 60},
-        {"OFF", "0,60,0\n", 60, 60}, {"OFF                                      ", "\n", 60, 60}};
+        {"OFF", "0,60,0\n", 60, 60}, {"OFF                                      ", "\n", 0, 0}};
     for (const auto &l : offs)
     {
         Serial.out.clear();
@@ -291,6 +291,70 @@ int main()
         CHECK(heating(PWM1) == (l.t0 > 0) && heating(PWM2) == (l.t1 > 0));
         CHECK(printed("ERR: STALE, send it again\r\n") == (l.t0 && l.t1));
     }
+    // Nor does it matter what is before it in its line, a cut one or too much, and a
+    // zero byte does not hide it.
+    struct { std::string off; float t0, t1; } ends[] = {
+        {"OFF", 0, 0}, {" off \r", 0, 0}, {"OFF 1", 0, 60}, {"Off  2 ", 60, 0}, {std::string("OFF\0", 4), 0, 0}, {std::string("OFF 1\0", 6), 0, 60}};
+    for (const std::string &cut : {std::string(), std::string("1,9"), std::string("0,60,0"), std::string("O"), std::string("OF"), std::string("OFF "),
+                                   std::string("OFF 2"), std::string("OFF 3"), std::string("1,60\0", 5), std::string(39, 'x'), std::string(50, '7')})
+        for (const auto &e : ends)
+        {
+            send("0,60,0");
+            run(300);
+            CHECK(heating(PWM1) && heating(PWM2));
+            CHECK(send(cut + e.off).empty());
+            CHECK(target[0] == e.t0 && target[1] == e.t1);
+            CHECK((hostPwm[PWM1] > 0) == (e.t0 > 0) && (hostPwm[PWM2] > 0) == (e.t1 > 0));
+            CHECK(send("1,30,0").empty() && target[0] == 30); // the next line is a new one
+        }
+    // While input is dropped after a full buffer an I2C target counts, so an OFF does
+    // too, and nothing else.
+    struct { std::string in; float t0, t1; } drops[] = {
+        {"\nOFF\n", 0, 0}, {"OFF\n", 0, 0}, {"\noff 1\r\n", 0, 60}, {"\nOFF 2\n0,70,0\n", 60, 0}, {"\nOFF 1\nOFF 2\n", 0, 0},
+        {"\n0,0,0\n", 60, 60}, {"\nOFF 3\n", 60, 60}, {"\nOFF 1,5,0\n", 60, 60}, {"\nO\nFF\n", 60, 60}, {"\nC\n", 60, 60}};
+    for (const auto &d : drops)
+    {
+        run(150);
+        Serial.in = std::string(63, 'x');
+        run(1);
+        i2cNow(60);
+        run(25);
+        Serial.out.clear();
+        Serial.in = d.in;
+        run(1);
+        CHECK(target[0] == d.t0 && target[1] == d.t1 && !printed("ERR"));
+        run(500);
+        CHECK(heating(PWM1) == (d.t0 > 0) && heating(PWM2) == (d.t1 > 0));
+    }
+    // The target comes just before it, or half of it after the drop has ended.
+    for (int late : {0, 150})
+    {
+        Serial.in = std::string(63, 'x');
+        run(1);
+        Serial.in = "\nOF";
+        run(1 + late);
+        i2cNow(60);
+        if (late)
+            run(1);
+        Serial.in = "F\n";
+        run(500);
+        CHECK(offNow());
+    }
+    // The buffer fills up again: what was lost may have been an OFF.
+    Serial.in = std::string(63, 'x');
+    run(1);
+    i2cNow(60);
+    run(2);
+    CHECK(target[0] == 60);
+    Serial.out.clear();
+    Serial.in = std::string(62, 'x');
+    run(1);
+    CHECK(target[0] == 60);
+    Serial.in = std::string(63, 'x');
+    run(1);
+    CHECK(offNow() && !printed("ERR"));
+    run(150);
+
     // The target comes after its turn in the pass, and the OFF is read first.
     for (const char *l : {"OFF\n", "OFF 1\n"})
     {

@@ -34,8 +34,8 @@
 //
 // Commands
 //   serial: "<ch>,<target C>,<ramp C/min>\n" (ch 1 or 2, 0 = both);
-//   "OFF\n" turns both heaters off at once and "OFF <ch>\n" one, also when
-//   the line is stale. It clears no latch.
+//   "OFF\n" turns both heaters off at once and "OFF <ch>\n" one, at the end
+//   of any line, however old, cut or too long. It clears no latch.
 //   "C\n" clears the E-stop latch. Anything else is refused with ERR and
 //   changes nothing. A full receive buffer turns the heaters off
 //   (pollOverrun).
@@ -359,19 +359,35 @@ char *nextField(char *&rest) {
   return f;
 }
 
-// Of the stale lines only an OFF counts.
+// Follows every byte that is read, also of dropped input. At the end of a line that
+// ends in OFF or OFF <ch> it turns off what that says, whatever is before it, and
+// returns true: refused, it would leave a heater on.
+bool takeOff(char c) {
+  static uint8_t seen = 0;  // of "OFF 1": 3 is OFF, 4 the space, 5 the channel
+  static uint8_t ch;
+  if (c == '\r' || c == '\0') return false;
+  c = toupper(c);
+  if (c == '\n') {
+    const uint8_t was = seen;
+    seen = 0;
+    if (was == 5) channelOff(ch);
+    else if (was >= 3) stopHeating();
+    return was >= 3;
+  }
+  if (c == 'O') seen = 1;
+  else if (c == 'F' && (seen == 1 || seen == 2)) seen++;
+  else if (c == ' ' && seen >= 3) seen = max(seen, 4);
+  else if ((c == '1' || c == '2') && seen == 4) {
+    seen = 5;
+    ch = c - '1';
+  } else seen = 0;
+  return false;
+}
+
 void handleLine(char *s, bool stale) {
   char *rest = s;
   char *f = nextField(rest);
   long ch;
-  if (!rest && !strcmp(f, "OFF")) {
-    stopHeating();
-    return;
-  }
-  if (!rest && !strncmp(f, "OFF ", 4) && bsc::parseLong(f + 4, 1, 2, &ch)) {
-    channelOff(ch - 1);
-    return;
-  }
   if (stale) {
     Serial.println(F("ERR: STALE, send it again"));
     return;
@@ -393,24 +409,25 @@ void handleLine(char *s, bool stale) {
 }
 
 // A full receive buffer may have lost bytes, and what is left can join up into
-// a command that was never sent, such as a higher target. So nothing from
-// before the line has been idle for RX_IDLE_MS is used. The lost bytes may
+// a command that was never sent, such as a higher target. So only an OFF is
+// used until the line has been idle for RX_IDLE_MS. The lost bytes may
 // have been a target of 0, so both heaters go off and stay off until a new
-// command. The core gives no sign of a loss, but the buffer stays full until
+// command. An I2C target still counts, so they go off again if the buffer fills
+// up again. The core gives no sign of a loss, but the buffer stays full until
 // it is read, so this runs every pass.
 void pollOverrun() {
   static unsigned long lastRx = 0;
-  if (!rxOverrun) {
-    if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1) return;
-    rxOverrun = true;
+  if (Serial.available() >= SERIAL_RX_BUFFER_SIZE - 1) {
     lineLen = 0;
     rxStale = false;
     stopHeating();
-    Serial.println(F("ERR: OVERRUN, heaters off"));
+    if (!rxOverrun) Serial.println(F("ERR: OVERRUN, heaters off"));
+    rxOverrun = true;
     lastRx = millis();
   }
+  if (!rxOverrun) return;
   while (Serial.available()) {
-    readRx();
+    takeOff(readRx());
     lastRx = millis();
   }
   if (millis() - lastRx >= RX_IDLE_MS) {
@@ -427,6 +444,11 @@ void pollSerial() {
     if (rxOld) {
       rxOld--;
       rxStale = true;
+    }
+    if (takeOff(c)) {
+      lineLen = 0;
+      rxStale = false;
+      return;
     }
     if (c == '\r') continue;
     if (c == '\0') lineLen = sizeof line;  // it would end the line early
