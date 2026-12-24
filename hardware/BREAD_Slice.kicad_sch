@@ -11823,7 +11823,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7uH Isat>=1.4A"
+		(property "Value" "4.7uH Isat>=3A"
 			(at 43.18 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15814,18 +15814,18 @@
 		(uuid "66c235c6-41f5-4087-9bd4-642b7d6ff226")
 	)
 	(symbol
-		(lib_id "Device:NetTie_2")
-		(at 233.68 157.48 0)
+		(lib_id "Device:R")
+		(at 233.68 157.48 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "49b6154e-7040-41d9-9946-649523e24f22")
-		(property "Reference" "NT2"
-			(at 233.68 154.94 0)
+		(uuid "1707a988-11f0-465f-a077-11da21690ae1")
+		(property "Reference" "R23"
+			(at 233.68 154.94 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -15834,8 +15834,8 @@
 				)
 			)
 		)
-		(property "Value" "NetTie_2"
-			(at 233.68 160.02 0)
+		(property "Value" "100R 1W"
+			(at 233.68 160.02 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -15844,7 +15844,7 @@
 				)
 			)
 		)
-		(property "Footprint" "NetTie:NetTie-2_SMD_Pad2.0mm"
+		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
 			(at 233.68 157.48 0)
 			(hide yes)
 			(show_name no)
@@ -15855,7 +15855,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.yageo.com/upload/media/product/productsearch/datasheet/rchip/PYu-RC_Group_51_RoHS_L_12.pdf"
 			(at 233.68 157.48 0)
 			(hide yes)
 			(show_name no)
@@ -15877,16 +15877,38 @@
 				)
 			)
 		)
+		(property "MPN" "25121WF1000T4E"
+			(at 233.68 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C35218"
+			(at 233.68 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
-			(uuid "e757eb93-7035-4ada-aedb-6237a2ad1ebd")
+			(uuid "c8b53267-d3ba-4cb3-80b7-93ebaaf3acd2")
 		)
 		(pin "2"
-			(uuid "aae6652a-a16c-4e88-8f39-32730b16f3af")
+			(uuid "4ec8ac46-46a5-426a-87d6-620da6aeaeeb")
 		)
 		(instances
 			(project "BREAD_Slice"
 				(path "/66043bca-a260-4915-9fce-8a51d324c687"
-					(reference "NT2")
+					(reference "R23")
 					(unit 1)
 				)
 			)
@@ -15894,7 +15916,7 @@
 	)
 	(wire
 		(pts
-			(xy 231.14 157.48) (xy 226.06 157.48)
+			(xy 229.87 157.48) (xy 226.06 157.48)
 		)
 		(stroke
 			(width 0)
@@ -15991,7 +16013,7 @@
 	)
 	(wire
 		(pts
-			(xy 236.22 157.48) (xy 241.3 157.48)
+			(xy 237.49 157.48) (xy 241.3 157.48)
 		)
 		(stroke
 			(width 0)
@@ -16009,9 +16031,9 @@
 		)
 		(uuid "0c8b40fa-e484-486c-a311-6a8e5e6ace1c")
 	)
-	(text "NT2: the only PGND-GND joint, on the board at the\nQ2/Q4 sources. Heater current stays off J2 and HS1."
+	(text "R23: the only PGND-GND joint. It holds PGND near GND\nfor the gates and keeps the heater current off the bus\nground: 3 mA of 7 A, 32 mA with J6's minus loose."
 		(exclude_from_sim no)
-		(at 246.38 154.94 0)
+		(at 247.65 154.94 0)
 		(effects
 			(font
 				(size 1.27 1.27)
