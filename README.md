@@ -193,8 +193,16 @@ Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
 tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
 for both; target up to 90, 0 or less is off; ramp 0-10000, 0 steps straight to
 the target). `OFF` turns both heaters off at once, `OFF 1` or `OFF 2` one of them, and
-sets the target to 0; it clears no fault and no E-stop latch. A line that is malformed or out of range answers `ERR` and changes
-nothing; a good one has no reply. The sketch prints
+sets the target to 0; it clears no fault and no E-stop latch. It counts in lower case too, and at the
+end of any line, also behind half a line that was cut, in a line that is too long or one with a zero byte:
+refused there, it would leave the heater on. So `1,60,0 OFF` turns both off. With anything but spaces
+behind it, it is no `OFF`.
+Two of them in one line, as when the line end between `OFF 1` and `OFF 2` was lost, turn both heaters off.
+A line that stops for 5 s before its end is dropped then, with the answer
+`ERR: line cut, send it again`, so half a target cannot heat later. An `OFF` that waits like that counts
+then, and one in dropped input when the drop ends. A line that is malformed or out of range answers `ERR` and changes
+nothing; a good one has no reply. End each line with LF or CR LF: with CR alone nothing runs, and an
+`OFF` takes 5 s. The sketch prints
 setpoint, temperature and duty for both channels once a second. Its I2C address is
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
@@ -206,8 +214,8 @@ In simulation with heaters of 20 to 1000 J/K at 42 W, and a sensor that lags up 
 a target of 90 overshoots to 95 °C at most.
 The last command counts, whether it came over I2C or serial: an I2C target or the byte
 0x43 replaces the serial lines begun before it that still wait, and each answers
-`ERR: STALE, send it again`. Only an `OFF` always counts, however old it is; a target
-of 0 does not. I2C has no `OFF`: a target of 0 with ramp 0 turns both heaters off, but
+`ERR: STALE, send it again`. Only an `OFF` always counts, however old it is, and also
+while input is dropped after `ERR: OVERRUN`; a target of 0 does not. I2C has no `OFF`: a target of 0 with ramp 0 turns both heaters off, but
 like any target it also clears a fault. After an E-stop, leave a pause between the 0x43 and a
 target: one that arrives before the sketch has acted on the 0x43, at most one loop
 pass or about 11 ms, is dropped with no message.
@@ -215,10 +223,7 @@ pass or about 11 ms, is dropped with no message.
 A controller that keeps sending its target wins against a line typed by hand: it drops
 what has been typed so far. In simulation, with a target every 100 ms, 1 of 60 typed
 `0,0,0` got through, and 59 of 60 sent in one go. Even those last only until the
-controller's next target. An `OFF` gets through, but lasts no longer. The exception is
-input dropped after `ERR: OVERRUN`: an `OFF` sent before the line has been idle for
-100 ms is dropped too, while an I2C target is still taken, so wait 100 ms and send `OFF`
-again. So send whole lines, and to stop the heaters while a controller is running, use the
+controller's next target. An `OFF` gets through, but lasts no longer. So send whole lines, and to stop the heaters while a controller is running, use the
 E-stop.
 
 A heater goes off on the first bad reading of its thermocouple, and heats again
@@ -302,10 +307,11 @@ cutoff has to cover that.
 
 Leave a pause between commands, otherwise bytes are lost: the receive buffer
 holds 63. When it has been full, the sketch turns both heaters off, sets both
-targets to 0, prints `ERR: OVERRUN, heaters off`, and drops everything it receives
-until the line has been idle for 100 ms. It does that because the lost bytes may
+targets to 0, prints `ERR: OVERRUN, heaters off`, and drops everything it receives but
+an `OFF` until the line has been idle for 100 ms. It does that because the lost bytes may
 have been a target of 0, and what is left can join up into a target that was never
-sent. A new command heats again.
+sent. A new command heats again. An I2C target is taken meanwhile; if the buffer fills
+up again after it, both heaters go off again, without a new message.
 
 Watchdog: a 250 ms hardware watchdog resets the Nano if the loop hangs. HTR_EN and
 the PWMs then float, which turns both heaters off, and the sketch starts with both
