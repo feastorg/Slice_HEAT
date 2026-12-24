@@ -136,7 +136,9 @@ requires of a G3 board.
 - Thermocouples: use insulated (sheathed or ungrounded-junction) probes.
   A junction touching a live heater conductor puts up to 12 V on T+/T-,
   far past the MAX31855's absolute maximum of VCC + 0.3 V (3.6 V on its
-  3.3 V supply), and can destroy it.
+  3.3 V supply), and can destroy it. In a tank, a grounded junction or a bare
+  bead also joins the water to the Loaf's ground, as the probes of AQPH, AQOR,
+  AQEC and AQDO do, and upsets their readings.
 - Heater supply polarity: J6 pin 2 is + (VHTR+), pin 1 is - (VHTR-).
   Reversed, the TVS D2 and the MOSFET body diodes with the freewheel
   diodes conduct straight across the supply until the external fuse
@@ -164,6 +166,14 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > Still to come: per-channel I2C reads (a read now returns channel 1
 > only, and an I2C write sets both channels), a command watchdog, and the
 > port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
+
+> **If the Loaf's controller dies, the heaters keep going** to their last target. The
+> e-stop does not trip by itself: a crashed controller that still has power holds
+> the line at run.
+>
+> **The I2C address, 6, is one of those I2C reserves** (0 to 7), so a bus scan may skip it.
+> To move it, set `I2C_ADR` in `firmware/HEAT.ino` to 22, which no other Slice uses
+> today, build it again, and tell the controller.
 
 > **What the sketch does not guard against.** A thermocouple that has fallen off the
 > heater, or one stuck at a believable temperature, is only caught by the no-rise
