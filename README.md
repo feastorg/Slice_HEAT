@@ -53,7 +53,7 @@ position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
 ## Status
 
 - Built: not yet built. The silkscreen title reads
-  `BREAD Slice / Heating Element / Controller / SLC_HEAT / R1 11-2026`.
+  `BREAD Slice / Heating Element / Controller / SLC_HEAT / G3 r1 12-2026`.
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering the
   hand parts; a break-off tab sits partly in front of D1.
   Hold J1 while snapping: the other tab sits in front of its mounting pad next
@@ -66,8 +66,8 @@ position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
   3.5 A),
   [#5](https://github.com/feastorg/Slice_HEAT/issues/5) (firmware past
   the draft),
-  [#10](https://github.com/feastorg/Slice_HEAT/issues/10) (core v1
-  follow-ups: passives, buck values and silk title).
+  [#15](https://github.com/feastorg/Slice_HEAT/issues/15) (a schematic
+  tidy-up on the max31855k sheet).
 
 ## Use
 
