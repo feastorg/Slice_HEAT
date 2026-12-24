@@ -133,13 +133,22 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > only, and an I2C write sets both channels), a command watchdog, and the
 > port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
 
-Build `firmware/HEAT.ino` for an Arduino Nano (`arduino:avr:nano`). Over
-serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
-for both; ramp 0 steps straight to the target). The sketch prints
+Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
+tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
+for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
+the target). A line that is malformed or out of range answers `ERR` and changes
+nothing; a good one has no reply. The sketch prints
 setpoint, temperature and duty for both channels once a second. It drops
 HTR_EN and both PWMs on a thermocouple fault or above 100 C; that fault
 holds until the next command. Its I2C address is 6, the slice's default
 in `slice.yaml`.
+
+Leave a pause between commands, otherwise bytes are lost: the receive buffer
+holds 63. When it has been full, the sketch turns both heaters off, sets both
+targets to 0, prints `ERR: OVERRUN, heaters off`, and drops everything it receives
+until the line has been idle for 100 ms. It does that because the lost bytes may
+have been a target of 0, and what is left can join up into a target that was never
+sent. A new command heats again.
 
 The E-stop latches. E_STOP low (polled every 250 ms, and caught between
 polls by a falling edge on D2/INT0) turns both heaters off and sets both

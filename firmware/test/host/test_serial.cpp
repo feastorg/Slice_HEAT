@@ -1,0 +1,111 @@
+// The serial commands: what is refused, and a full receive buffer, which turns
+// the heaters off.
+#include <Arduino.h>
+#include "check.h"
+
+// The Arduino builder declares a sketch's functions; these are used before
+// they are defined.
+void clearEstop();
+#include "../../HEAT.ino"
+
+static const int ESTOP = 2, EN = 12, PWM1 = 11, PWM2 = 10;
+
+static void run(int ms)
+{
+    while (ms--)
+    {
+        hostMs++;
+        loop();
+    }
+}
+static std::string send(const std::string &s)
+{
+    Serial.out.clear();
+    Serial.in += s + "\n";
+    run(1);
+    return Serial.out;
+}
+static bool printed(const char *s) { return Serial.out.find(s) != std::string::npos; }
+static bool heating(int pwm) { return hostLevel[EN] == HIGH && hostPwm[pwm] > 0; }
+
+int main()
+{
+    // SO stays low, which reads as 0 °C with no fault.
+    hostLevel[ESTOP] = HIGH;
+    setup();
+    run(500);
+    CHECK(!heating(PWM1) && !heating(PWM2));
+
+    CHECK(send("1,50,0").empty());
+    run(250);
+    CHECK(heating(PWM1) && !heating(PWM2));
+    CHECK(target[0] == 50 && setpoint[0] == 50);
+    send("0, 40.5, 10\r");
+    CHECK(target[0] == 40.5f && target[1] == 40.5f && ramp[1] == 10);
+    send("2,0,0");
+    run(250);
+    CHECK(heating(PWM1) && !heating(PWM2));
+    send("");
+    CHECK(Serial.out.empty());
+
+    // Anything else is refused and changes nothing.
+    for (const char *bad : {"1", "1,30", "1,30,", "1,30,0,0", "3,30,0", "-1,30,0", "x,30,0", "1,abc,0", "1,30x,0",
+                            "1,nan,0", "1,,0", "1,100.5,0", "1,550,0", "1,30,-1", "1,30,x", "1 30 0", "Cx", "1,3 0,0"})
+        CHECK(send(bad).substr(0, 4) == "ERR:");
+    CHECK(send("1," + std::string(40, '0') + "30,0") == "ERR: line too long\r\n");
+    CHECK(target[0] == 40.5f && ramp[0] == 10);
+
+    // The e-stop latch: commands are ignored until C with the line high.
+    hostLevel[ESTOP] = LOW;
+    hostIsr();
+    run(250);
+    CHECK(!heating(PWM1));
+    send("C");
+    hostLevel[ESTOP] = HIGH;
+    send("1,50,0");
+    run(250);
+    CHECK(!heating(PWM1) && target[0] == 0);
+    send("C");
+    send("1,50,0");
+    run(250);
+    CHECK(heating(PWM1));
+
+    // Two commands at once are both taken, one per pass.
+    Serial.in = "1,45,0\n2,35,0\n";
+    run(1);
+    CHECK(target[0] == 45 && target[1] == 0);
+    run(1);
+    CHECK(target[1] == 35);
+    run(250);
+    CHECK(heating(PWM1) && heating(PWM2));
+
+    // 62 bytes waiting are safe. 63 fill the buffer, so bytes may be lost: the
+    // heaters go off at once, and nothing in hand or waiting is used.
+    Serial.in = std::string(62, '\n');
+    run(1);
+    CHECK(heating(PWM1) && target[0] == 45);
+    run(62);
+    Serial.in = "1,9"; // half a line in hand
+    run(1);
+    Serial.out.clear();
+    Serial.in = "0,95,0\n" + std::string(56, '\n');
+    run(1);
+    CHECK(hostLevel[EN] == LOW && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
+    CHECK(target[0] == 0 && target[1] == 0 && setpoint[0] == 0 && setpoint[1] == 0);
+    CHECK(printed("ERR: OVERRUN, heaters off\r\n"));
+    CHECK(Serial.in.empty());
+    // Nothing is taken until the line has been idle for 100 ms.
+    for (int i = 0; i < 6; i++)
+    {
+        Serial.in = "0,95,0\n";
+        run(99);
+    }
+    CHECK(target[0] == 0 && !heating(PWM1) && !heating(PWM2));
+    run(2);
+    CHECK(send("5,0").substr(0, 4) == "ERR:"); // the rest of the half line
+    CHECK(target[0] == 0);
+    send("2,30,0");
+    run(250);
+    CHECK(!heating(PWM1) && heating(PWM2));
+    return checkReport("test_serial");
+}

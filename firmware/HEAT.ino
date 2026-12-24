@@ -25,11 +25,14 @@
 //
 // Commands
 //   serial: "<ch>,<target C>,<ramp C/min>\n" (ch 1 or 2, 0 = both);
-//   "C\n" clears the E-stop latch
+//   "C\n" clears the E-stop latch. Anything else is refused with ERR and
+//   changes nothing. A full receive buffer turns the heaters off
+//   (pollOverrun).
 //   I2C (address 6): two floats, target and ramp, applied to both
 //   channels; one byte 0x43 clears the E-stop latch; a read returns
 //   channel 1's temperature and setpoint.
 #include <Wire.h>
+#include <bsc_parse.h>
 
 #define I2C_ADR 6
 #define MAXTEMP 100.0
@@ -62,7 +65,11 @@ volatile bool estop = false;  // latched by E_STOP low; cleared by clearEstop() 
 volatile bool i2cNew = false;
 volatile bool i2cClear = false;
 volatile float i2cTarget, i2cRamp;
-String line;
+
+const unsigned long RX_IDLE_MS = 100;
+char line[40];
+uint8_t lineLen = 0;      // stops at sizeof line, which marks a line too long
+bool rxOverrun = false;   // dropping input until the line is idle
 
 // MAX31855: 32 bits, MSB first; D16 = fault, D31..D18 = 14-bit signed, 0.25 C.
 float readTC(uint8_t cs) {
@@ -135,6 +142,82 @@ void requestEvent() {
   Wire.write(b.bytes, 4);
 }
 
+// The next comma-separated field, without spaces around it, or nullptr.
+char *nextField(char *&rest) {
+  if (!rest) return nullptr;
+  char *f = rest, *comma = strchr(f, ',');
+  if (comma) *comma = '\0';
+  rest = comma ? comma + 1 : nullptr;
+  while (*f == ' ') f++;
+  for (char *end = f + strlen(f); end > f && end[-1] == ' ';) *--end = '\0';
+  return f;
+}
+
+void handleLine(char *s) {
+  char *rest = s;
+  char *f = nextField(rest);
+  if (!rest) {
+    if (!*f) return;
+    if (!strcmp(f, "C")) {
+      clearEstop();
+      return;
+    }
+  }
+  long ch;
+  float t, r;
+  char *ft = nextField(rest), *fr = nextField(rest);
+  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTEMP, &t) &&
+      bsc::parseFloat(fr, 0, 10000, &r))
+    command(ch, t, r);
+  else
+    Serial.println(F("ERR: want <ch 0-2>,<target C, up to 100>,<ramp C/min> or C"));
+}
+
+// A full receive buffer may have lost bytes, and what is left can join up into
+// a command that was never sent, such as a higher target. So nothing from
+// before the line has been idle for RX_IDLE_MS is used. The lost bytes may
+// have been a target of 0, so both heaters go off and stay off until a new
+// command. The core gives no sign of a loss, but the buffer stays full until
+// it is read, so this runs every pass.
+void pollOverrun() {
+  static unsigned long lastRx = 0;
+  if (!rxOverrun) {
+    if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1) return;
+    rxOverrun = true;
+    lineLen = 0;
+    allOff();
+    for (uint8_t c = 0; c < 2; c++) {
+      target[c] = 0;
+      setpoint[c] = 0;
+    }
+    Serial.println(F("ERR: OVERRUN, heaters off"));
+    lastRx = millis();
+  }
+  while (Serial.available()) {
+    Serial.read();
+    lastRx = millis();
+  }
+  if (millis() - lastRx >= RX_IDLE_MS) rxOverrun = false;
+}
+
+// At most one line per loop pass.
+void pollSerial() {
+  while (Serial.available()) {
+    const char c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') {
+      if (lineLen < sizeof line) line[lineLen++] = c;
+      continue;
+    }
+    const bool fits = lineLen < sizeof line;
+    if (fits) line[lineLen] = '\0';
+    lineLen = 0;
+    if (fits) handleLine(line);
+    else Serial.println(F("ERR: line too long"));
+    return;
+  }
+}
+
 void setup() {
   pinMode(PIN_HTR_EN, OUTPUT);
   digitalWrite(PIN_HTR_EN, LOW);
@@ -150,13 +233,15 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(PIN_ESTOP), estopISR, FALLING);  // a press shorter than a loop tick still latches
 
   Serial.begin(115200);
-  line.reserve(40);
   Wire.begin(I2C_ADR);
   Wire.onReceive(receiveEvent);
   Wire.onRequest(requestEvent);
 }
 
 void loop() {
+  pollOverrun();
+  if (!rxOverrun) pollSerial();
+
   static unsigned long last = 0;
   if (millis() - last < 250) return;
   last += 250;
@@ -226,20 +311,5 @@ void loop() {
       Serial.print(',');
     }
     Serial.println(estop ? "ESTOP" : (fault ? "FAULT" : "RUN"));
-  }
-
-  while (Serial.available()) {
-    char ch = (char)Serial.read();
-    if (ch != '\n') {
-      if (line.length() < 39) line += ch;
-      continue;
-    }
-    int a = line.indexOf(','), b = line.indexOf(',', a + 1);
-    if (line.charAt(0) == 'C') {
-      clearEstop();
-    } else if (a > 0 && b > a) {
-      command(line.substring(0, a).toInt(), line.substring(a + 1, b).toFloat(), line.substring(b + 1).toFloat());
-    }
-    line = "";
   }
 }
