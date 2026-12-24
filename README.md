@@ -15,8 +15,10 @@ output.
 ## Connections
 
 J4-J6 and J3 sit on the right-hand edge, top to bottom, and wires enter
-from that edge; each position is marked on the silkscreen. The bus socket
-on this board is J2.
+from that edge. Each position of J3 is marked beside it. The bodies of J4-J6
+cover their own names once fitted, so the front also has a legend at the top,
+which names them from the top down, and marks to the left of them: on each, the upper terminal is + and the lower
+one is -. The back names all six. The bus socket on this board is J2.
 
 | Ref | Label on the board | What it carries |
 | --- | --- | --- |
@@ -34,7 +36,11 @@ J4-J6 are Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973): 2-position
 push-in, 5 mm pitch, 24 A, 0.2-4 mm2 rigid or 0.2-2.5 mm2 flexible
 wire, 10 mm strip length. J3 is a Phoenix Contact PT 1,5/ 8-3,5-H
 (8-position push-in, 3.5 mm pitch); its pin 1 (TH1) is the bottom
-position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
+position. The thermistor inputs have 10k pull-ups to +5V (R1/R2). Each reaches
+the Nano through 1k (R21/R22) and a clamp to GND and +5V (D5/D6, BAT54S), so
+12 V on TH1 or TH2 by mistake puts about 7 mA into the clamp and does not reach
+A0 or A1 unlimited (calculated). They are for thermistors only: never more than
+12 V.
 
 ## Nano pin map
 
@@ -51,7 +57,7 @@ position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
 | D10 | PWM2 | heater 2 low-side gate |
 | D11 | PWM1 | heater 1 low-side gate |
 | D12 | HTR_EN | high = high-side switches may turn on |
-| A0 / A1 | TMSTR1 / TMSTR2 | thermistor inputs (unused by the sketch) |
+| A0 / A1 | TMSTR1_ADC / TMSTR2_ADC | thermistor inputs TH1 / TH2 (unused by the sketch) |
 | A4 / A5 | I2C_DAT / I2C_CLK | bus I2C |
 
 ## Status
@@ -74,6 +80,12 @@ position. The thermistor inputs have 10k pull-ups to +5V (R1/R2).
   tidy-up on the max31855k sheet).
 
 ## Use
+
+**Do not plug USB into a Slice that sits in an unpowered Loaf.** USB feeds the
+Nano's +5V. From there current runs back through the buck (L1, then U1's
+internal switch) onto the +12V bus, at about 4 V by calculation. Every Slice in
+the Loaf shares that bus, so one laptop port may try to power them all. Power
+the Loaf first, or take the Slice out.
 
 Firmware: [`firmware/HEAT.ino`](firmware/HEAT.ino), a draft. It reads the
 e-stop (D2 on a Nano) with no internal pull-up, as
@@ -109,6 +121,14 @@ requires of a G3 board.
 
 ### Warnings
 
+- **Fit an independent thermal cut-off in series with each heater**, rated for
+  its current and set above its working temperature. The E-stop on this board
+  is one chain: if U4 fails with its output high, the P-FETs stay enabled and
+  D2 reads the same wrong level, so neither the hardware nor the sketch sees
+  the stop.
+- Connect J6's minus first and remove it last, with the supply off. With plus
+  connected and minus loose, the heater current, up to 7 A, returns through NT2,
+  the logic ground, NT1 and the bus instead.
 - Thermocouples: use insulated (sheathed or ungrounded-junction) probes.
   A junction touching a live heater conductor puts up to 12 V on T+/T-,
   far past the MAX31855's absolute maximum of VCC + 0.3 V (3.6 V on its
