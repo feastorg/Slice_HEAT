@@ -14,11 +14,13 @@
 //       MAX31855K pair, read by software SPI through the 3.3 V shifters
 //
 // A channel heats only after GOOD_READS good thermocouple reads in a row, and
-// goes off on the first bad one. HTR_EN drops, and both PWMs go to 0, on a
+// goes off on the first bad one. HTR_EN is high only while a PWM is above 0, so a
+// low-side FET that has failed shorted heats only while a heater is to be on.
+// HTR_EN drops, and both PWMs go to 0, on a
 // thermocouple fault (three bad reads in a row, on either channel, heating or
 // not), on either channel above MAXTEMP, or with E_STOP low. A thermocouple or
-// over-temperature fault, or no rise at full power (checkRise), latches until a
-// new command arrives, and sets both
+// over-temperature fault, no rise at full power (checkRise), or a heater that
+// warms while it is off (checkOff) latches until a new command arrives, and sets both
 // targets to 0, so that a command for one channel cannot restart the other.
 //
 // E_STOP low (polled each loop pass, and a falling edge on D2/INT0 between
@@ -63,6 +65,14 @@
 #ifndef NO_RISE_DELTA_C
 #define NO_RISE_DELTA_C 2.0
 #endif
+
+// Warming while off: a heater whose PWM has been 0 for OFF_WARM_MS gets
+// OFF_WARM_DELTA_C warmer than its lowest reading since, and warmer than the other
+// one, so that this is not where the heat comes from. Its low-side FET is then
+// probably shorted. The time is for the heat still on its way to the sensor.
+#define OFF_WARM_MS 60000
+#define OFF_WARM_DELTA_C 10.0
+#define OFF_WARM_OTHER_C 5.0
 
 const uint8_t PIN_PWM[2] = {11, 10};
 const uint8_t PIN_CS[2] = {8, 6};
@@ -189,6 +199,8 @@ void stopHeating() {
   }
 }
 
+void enableHeaters() { digitalWrite(PIN_HTR_EN, duty[0] || duty[1] ? HIGH : LOW); }
+
 // An I2C target that waits is taken.
 void takeI2c() {
   if (!i2cNew) return;
@@ -207,6 +219,7 @@ void channelOff(uint8_t c) {
   target[c] = setpoint[c] = 0;
   duty[c] = integ[c] = 0;
   analogWrite(PIN_PWM[c], 0);
+  enableHeaters();
 }
 
 void estopISR() {
@@ -275,6 +288,30 @@ void checkRise(uint8_t c) {
   Serial.println(F(", heaters off"));
 }
 #endif
+
+// Run on each reading. The other channel has to be in use: without it HTR_EN is low
+// while this one is off, and what warms it is not its FET.
+void checkOff(uint8_t c) {
+  static unsigned long offTime[2];
+  static float lowest[2];
+  const uint8_t other = 1 - c;
+  if (duty[c] || target[other] <= 0) {
+    offTime[c] = 0;
+    return;
+  }
+  if (goodReads[c] < GOOD_READS) return;
+  if (offTime[c] < OFF_WARM_MS) {
+    offTime[c] += 250;
+    lowest[c] = temp[c];
+    return;
+  }
+  lowest[c] = min(lowest[c], temp[c]);
+  if (temp[c] - lowest[c] < OFF_WARM_DELTA_C || !(temp[c] - temp[other] >= OFF_WARM_OTHER_C)) return;
+  setFault();
+  Serial.print(F("ERR: WARMING WHILE OFF on channel "));
+  Serial.print(c + 1);
+  Serial.println(F(", heaters off"));
+}
 
 void receiveEvent(int n) {
   FloatBytes a, b;
@@ -493,7 +530,6 @@ void loop() {
   if (fault || estop) {
     allOff();
   } else {
-    digitalWrite(PIN_HTR_EN, HIGH);
     for (uint8_t c = 0; c < 2; c++) {
       const bool ready = goodReads[c] >= GOOD_READS;
       if (ready && isnan(setpoint[c])) setpoint[c] = temp[c];
@@ -517,6 +553,8 @@ void loop() {
       checkRise(c);
 #endif
     }
+    enableHeaters();
+    for (uint8_t c = 0; c < 2; c++) checkOff(c);
   }
 
   static uint8_t n = 0;

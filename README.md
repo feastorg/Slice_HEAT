@@ -214,6 +214,28 @@ HTR_EN and both PWMs until the next command, and sets both targets to 0, so a co
 for one channel does not restart the other. That goes for a channel you do not use
 too, so both need a thermocouple.
 
+**A shorted low-side FET.** A FET that fails usually conducts all the time, and its
+heater is then at full power whenever the high-side switches are on. So the sketch
+raises HTR_EN only while one of the PWMs is above 0. Without a target, and after an
+`OFF`, such a heater stays off. In use alone it still holds its target: HTR_EN switches it
+on and off four times a second at most. In simulation it overshoots a target of 60 °C by up to 13 °C; near
+90 °C a fast heater can so pass 100 °C, which is a fault.
+
+HTR_EN is shared, so while the other channel heats, the shorted one heats with it. When
+a channel's PWM has been 0 for a minute, and its temperature then rises to 10 °C above
+its lowest reading since and 5 °C above the other channel's, the sketch prints
+`ERR: WARMING WHILE OFF on channel 1, heaters off` and holds both heaters off as for any
+other fault. In simulation that comes after 1 to 45 minutes, depending on the heater. What it does not see:
+
+- a shorted FET while the other channel is off, since HTR_EN then switches the heater;
+- one while the other channel is hotter: the heater can get about 10 °C hotter than the
+  other one, and a fast heater more;
+- a heater so fast that it passes 100 °C first, which is the over-temperature fault.
+
+Something else that heats the channel by 10 °C while it is off, such as hot water, sets
+off the fault too. A new command clears it, but does not repair the FET: if it comes
+back, take the board out of use.
+
 **No rise.** When a heater has been at full power for 120 s in all and its temperature
 has risen less than 2 °C in that time, the sketch prints
 `ERR: NO RISE on channel 1, heaters off` and holds both heaters off as for any other

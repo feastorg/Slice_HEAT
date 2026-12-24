@@ -65,7 +65,122 @@ int main()
     run(1);
     CHECK(led(0, 25, 0));
 
+    // Low without a target, above the target and after an OFF.
+    for (int i = 0; i < 40; i++)
+    {
+        run(250);
+        CHECK(!enabled());
+    }
+    send("1,50,0");
+    run(250);
+    CHECK(enabled() && hostPwm[PWM1] > 0);
+    chip[0] = celsius(80);
+    run(250);
+    CHECK(!enabled() && hostPwm[PWM1] == 0);
+    chip[0] = celsius(20);
+    run(250);
+    CHECK(enabled());
+    chip[0] = 0; // no reading
+    run(250);
+    CHECK(!enabled());
+    chip[0] = celsius(20);
+    run(750);
+    CHECK(!enabled());
+    run(250);
+    CHECK(enabled());
+    send("OFF");
+    CHECK(!enabled());
+    for (int i = 0; i < 40; i++)
+    {
+        run(250);
+        CHECK(!enabled());
+    }
+    send("0,50,0");
+    run(250);
+    send("OFF 1");
+    CHECK(enabled());
+    send("OFF 2");
+    CHECK(!enabled());
+
+    // Channel 2 heats and channel 1, which is off, gets 10 °C warmer.
+    chip[1] = celsius(25);
+    send("2,60,0");
+    run(61000);
+    warm(20, 29.75f, 20);
+    run(5000);
+    CHECK(!fault);
+    chip[0] = celsius(30);
+    run(250);
+    CHECK(fault && !enabled() && target[1] == 0);
+    CHECK(printed("ERR: WARMING WHILE OFF on channel 1, heaters off\r\n"));
+    run(1);
+    CHECK(led(50, 16, 0));
+    run(5000);
+    CHECK(fault && !enabled());
+    // The other way round, and with a target that it has passed.
+    chip[0] = chip[1] = celsius(30);
+    send("1,60,0");
+    send("2,25,0");
+    CHECK(!fault);
+    run(62000);
+    chip[1] = celsius(39.75f);
+    run(250);
+    CHECK(!fault && hostPwm[PWM2] == 0);
+    chip[1] = celsius(40);
+    run(250);
+    CHECK(fault && printed("ERR: WARMING WHILE OFF on channel 2, heaters off\r\n"));
+
+    // Heat still on its way to the sensor in the first minute does not count.
+    chip[0] = chip[1] = celsius(20);
+    send("2,60,0");
+    warm(20, 45, 20);
+    run(36000);
+    warm(60, 60, 1);
+    run(20000);
+    CHECK(!fault);
+    // What counts is the rise from the lowest reading.
+    warm(60, 40, 10);
+    warm(40, 49.75f, 10);
+    CHECK(!fault);
+    warm(50, 50, 1);
+    CHECK(fault);
+    // Heat that can come from the other heater does not count.
+    chip[0] = celsius(20);
+    chip[1] = celsius(50);
+    send("2,60,0");
+    run(62000);
+    warm(20, 54.75f, 30);
+    CHECK(!fault);
+    warm(55, 55, 1);
+    CHECK(fault);
+    // Without a target on the other one HTR_EN is low, and it is not the FET.
+    chip[0] = chip[1] = celsius(20);
+    send("0,0,0");
+    run(62000);
+    warm(20, 60, 60);
+    CHECK(!fault);
+    // Nor while it is on itself.
+    chip[0] = celsius(20);
+    send("0,90,0");
+    warm(20, 60, 80);
+    CHECK(!fault);
+    // A bad reading does not start the time again.
+    chip[0] = celsius(20);
+    send("OFF");
+    send("2,60,0");
+    run(62000);
+    chip[0] = 0;
+    run(250);
+    chip[0] = celsius(35);
+    run(750);
+    CHECK(!fault);
+    run(250);
+    CHECK(fault);
+
     // The LED: red while E_STOP is low, amber until the latch is cleared.
+    chip[0] = chip[1] = celsius(20);
+    send("0,0,0");
+    run(1);
     CHECK(led(0, 25, 0));
     hostLevel[ESTOP] = LOW;
     run(1);
