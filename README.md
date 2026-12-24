@@ -42,6 +42,10 @@ the Nano through 1k (R21/R22) and a clamp to GND and +5V (D5/D6, BAT54S), so
 A0 or A1 unlimited (calculated). They are for thermistors only: never more than
 12 V.
 
+J4-J6's holes are 1.3 mm. Phoenix asks for 1.2 mm, but at JLC's tolerance such a hole can come
+out at 1.12 mm. Phoenix's sheet gives no pin size. The 3D model draws the pin 0.8 mm square, which
+is 1.13 mm across its corners.
+
 ## Nano pin map
 
 | Pin | Net | Purpose |
