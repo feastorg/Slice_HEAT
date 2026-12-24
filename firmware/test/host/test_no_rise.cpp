@@ -1,6 +1,6 @@
 // A heater at full power whose temperature does not rise: a thermocouple that is
 // off it, or stuck at a believable value. test_no_rise_off.cpp builds this file
-// with the check switched off.
+// with the check switched off, and test_no_rise_slow.cpp with a longer time.
 #include <Arduino.h>
 #include "check.h"
 
@@ -35,6 +35,22 @@ static void send(const char *s)
 static bool heating(int pwm) { return hostLevel[EN] == HIGH && hostPwm[pwm] > 0; }
 static bool printed(const char *s) { return Serial.out.find(s) != std::string::npos; }
 
+// A healthy heater on channel 1: full power takes it to 95 °C in the end, with a
+// time constant of 20 minutes, so its last 2 °C below 80 °C take 160 s.
+static float heat(int n)
+{
+    static double t = 20;
+    if (!n)
+        t = 20;
+    while (n-- && !fault)
+    {
+        t += (75 * (heating(PWM1) ? hostPwm[PWM1] / 255.0 : 0) - (t - 20)) / 1200;
+        chip[0] = celsius(t);
+        seconds(1);
+    }
+    return t;
+}
+
 int main()
 {
     hostOnDigitalRead = so;
@@ -48,6 +64,22 @@ int main()
     seconds(1000);
     CHECK(!fault && heating(PWM1) && heating(PWM2));
     return checkReport("test_no_rise_off");
+#elif NO_RISE_MS != 120000
+    // With a time above that of its last 2 °C the slow heater gets to its target.
+    heat(0);
+    send("1,80,0\n");
+    const float end = heat(7200);
+    CHECK(!fault && end > 79 && end < 82);
+    // Stuck, it faults all the same.
+    chip[0] = celsius(20);
+    send("1,0,0\n");
+    seconds(2);
+    send("1,80,0\n");
+    seconds(NO_RISE_MS / 1000 - 2);
+    CHECK(!fault);
+    seconds(4);
+    CHECK(fault);
+    return checkReport("test_no_rise_slow");
 #else
     // Stuck at 20 °C: both heaters go off after NO_RISE_MS, and the line says
     // which channel it was.
@@ -114,6 +146,31 @@ int main()
     }
     seconds(25);
     CHECK(fault && printed("ERR: NO RISE on channel 1, heaters off\r\n"));
+
+    // Only time at full power counts: a converter that is bad every fourth reading
+    // keeps the heater off, and the time does not run out meanwhile.
+    send("1,80,0\n");
+    seconds(40);
+    for (int k = 0; k < 2400; k++)
+    {
+        chip[0] = k % 4 ? celsius(20) : 0;
+        for (int i = 0; i < 250; i++)
+            hostMs++, loop();
+        if (k > 8)
+            CHECK(!fault && hostPwm[PWM1] == 0);
+    }
+    chip[0] = celsius(20);
+    seconds(75);
+    CHECK(!fault && heating(PWM1));
+    seconds(10);
+    CHECK(fault);
+
+    // A slow heater faults on its way up with the default time (README).
+    heat(0);
+    send("1,80,0\n");
+    const float at = heat(7200);
+    CHECK(fault && at > 70 && at < 78);
+    chip[0] = celsius(20);
 
     // A stop and another fault end the window: what the heater did before them does
     // not count after them.

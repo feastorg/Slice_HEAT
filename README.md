@@ -195,15 +195,26 @@ HTR_EN and both PWMs until the next command, and sets both targets to 0, so a co
 for one channel does not restart the other. That goes for a channel you do not use
 too, so both need a thermocouple.
 
-**No rise.** When a heater has been at full power for 120 s and its temperature has
-risen less than 2 °C in that time, the sketch prints
+**No rise.** When a heater has been at full power for 120 s in all and its temperature
+has risen less than 2 °C in that time, the sketch prints
 `ERR: NO RISE on channel 1, heaters off` and holds both heaters off as for any other
-fault. The two numbers are starting points, not measurements. A false trip only
-turns the heaters off, but a slow heater needs them changed: if yours takes longer
-than 120 s for 2 °C from cold at full power, set `-DNO_RISE_MS=` above that time in
-`build_flags` in `firmware/platformio.ini`. A heater too weak to reach its target ends
-at full power with no rise, and faults too: lower the target. `-DNO_RISE_DELTA_C=`
-changes the 2 °C, and `-DNO_RISE_MS=0` switches the check off. After a cold load has
+fault. A false trip only turns the heaters off, so I chose a short time, which stops a
+loose thermocouple early. The two numbers are starting points, not measurements, and a
+slow heater needs a longer time.
+
+A heater slows down as it gets hot, so what counts is the time it takes for 2 °C just
+below its highest target. With 120 s, a healthy heater that rises less than 1 °C a
+minute there faults on its way up. To measure yours:
+
+1. Build with `-DNO_RISE_MS=0`, which switches the check off (`build_flags` in
+   `firmware/platformio.ini`).
+2. Heat to the highest target you will use, with the largest load and the lowest
+   supply voltage.
+3. Watch the status lines, and time the last 2 °C over which they show 100 %.
+4. Set `-DNO_RISE_MS=` to twice that, in milliseconds.
+
+A heater too weak to reach its target ends at full power with no rise, and faults with
+any time: lower the target. `-DNO_RISE_DELTA_C=` changes the 2 °C. After a cold load has
 taken the heater down, 2 °C above the lowest reading when the time is up is enough.
 
 The time counts from full power. A reading stuck closer to the target gets there later,
@@ -217,6 +228,11 @@ so the fault takes longer:
 | 2 °C | 335 s |
 | 1 °C | 590 s |
 | 0.25 °C | 2120 s |
+
+A noisy reading takes longer still: up to 39 minutes in simulation at 1 °C under the
+target with 0.5 °C rms of noise, and with 1 °C rms it was not caught in 4 hours. So one
+stuck within about 1 °C of the target may never be caught. The heater's own thermal
+cutoff has to cover that.
 
 Leave a pause between commands, otherwise bytes are lost: the receive buffer
 holds 63. When it has been full, the sketch turns both heaters off, sets both

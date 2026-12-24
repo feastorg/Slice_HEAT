@@ -49,8 +49,9 @@
 
 // No rise: a heater has been at full power for NO_RISE_MS and its temperature has
 // risen less than NO_RISE_DELTA_C in that time. Starting points, not measured
-// values: the time must be longer than the slowest healthy heater takes for that
-// rise from cold. 0 ms switches the check off.
+// values. A heater slows down as it gets hot, so the time must be longer than it
+// takes for that rise just below its highest target (README). 0 ms switches the
+// check off.
 #ifndef NO_RISE_MS
 #define NO_RISE_MS 120000
 #endif
@@ -219,24 +220,24 @@ void setFault() {
 #if NO_RISE_MS
 // Run on each reading. Catches a thermocouple that is off the heater, or stuck.
 void checkRise(uint8_t c) {
-  static unsigned long since[2];
+  static unsigned long atFull[2];  // readings at full power in this window
   static float from[2], lowest[2];
   if (duty[c] < 255) {
-    // The second off after a bad reading does not count as less than full power,
-    // or one a minute would put the fault off for ever.
+    // The time off after a bad reading does not count, but does not start the
+    // window again either, or one a minute would put the fault off for ever.
     if (goodReads[c] >= GOOD_READS) timing[c] = false;
     return;
   }
   bool restart = !timing[c] || temp[c] - from[c] >= NO_RISE_DELTA_C;
   if (!restart) {
     lowest[c] = min(lowest[c], temp[c]);
-    if (millis() - since[c] < NO_RISE_MS) return;
+    if (++atFull[c] * 250 < NO_RISE_MS) return;
     // A cold load took it down, and it is on its way up again.
     restart = temp[c] - lowest[c] >= NO_RISE_DELTA_C;
   }
   if (restart) {
     timing[c] = true;
-    since[c] = millis();
+    atFull[c] = 0;
     from[c] = lowest[c] = temp[c];
     return;
   }
