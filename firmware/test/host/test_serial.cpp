@@ -307,6 +307,54 @@ int main()
             CHECK((hostPwm[PWM1] > 0) == (e.t0 > 0) && (hostPwm[PWM2] > 0) == (e.t1 > 0));
             CHECK(send("1,30,0").empty() && target[0] == 30); // the next line is a new one
         }
+    // Half a line that stops for 5 s is dropped: neither its rest nor a line end runs it.
+    // An OFF in it counts, also with its rest only.
+    const std::string cutReply = "ERR: line cut, send it again\r\n";
+    struct { const char *half, *rest; float t0, t1; bool cut; } cuts[] = {
+        {"0,60,0", "\n", 20, 20, true}, {"0,6", "0,0\n", 20, 20, true}, {"0,60,0 ", "0,50,0\n", 50, 50, true}, {"C", "\n", 20, 20, true},
+        {"7777777777777777777777777777777777777777777777777777", "0,50,0\n", 50, 50, true}, {"OFF", "\n", 0, 0, false}, {"0,60,0OFF ", "0,50,0\n", 50, 50, false},
+        {"1,6OFF 1", "\n", 0, 20, false}, {"OF", "F\n", 0, 0, true}, {"OFF 2", "0,60,0\n", 60, 60, false}, {"OFF ", "1\n", 0, 0, false}, {"", "0,60,0\n", 60, 60, false}};
+    for (const auto &c : cuts)
+        for (int gap : {4900, 5000, 20000})
+        {
+            if (gap == 4900 && *c.half)
+                continue; // the other rows are about the drop
+            send("0,20,0");
+            Serial.out.clear();
+            Serial.in = c.half;
+            run(1);
+            CHECK(target[0] == 20 && Serial.in.empty() && Serial.out.empty());
+            run(gap - 1);
+            Serial.out.clear(); // the status lines
+            Serial.in = c.rest;
+            run(1);
+            const bool dropped = gap >= 5000;
+            CHECK((Serial.out.substr(0, cutReply.size()) == cutReply) == (dropped && c.cut));
+            const char *off = strstr(c.half, "OFF"); // it counts in the pass that sees the next byte
+            if (dropped && off)
+                CHECK(target[0] == (!strcmp(off, "OFF 2") ? 20 : 0) && target[1] == (!strcmp(off, "OFF 1") ? 20 : 0));
+            run(1);
+            CHECK(target[0] == c.t0 && target[1] == c.t1);
+        }
+    // One typed slowly counts.
+    send("0,20,0");
+    for (const char *k : {"0", ",", "6", "0", ",", "0", "\n"})
+    {
+        run(4900);
+        Serial.in = k;
+        run(1);
+    }
+    CHECK(target[0] == 60 && target[1] == 60);
+    // What is left of an old line does not make the next one old.
+    Serial.in = "0,7";
+    run(1);
+    i2cNow(30);
+    run(1);
+    run(6000);
+    Serial.in = "0,50,0\n";
+    run(2);
+    CHECK(target[0] == 50);
+
     // While input is dropped after a full buffer an I2C target counts, so an OFF does
     // too, and nothing else.
     struct { std::string in; float t0, t1; } drops[] = {
@@ -339,6 +387,22 @@ int main()
         Serial.in = "F\n";
         run(500);
         CHECK(offNow());
+    }
+    // An OFF without its line end counts when the drop ends, whatever comes then.
+    for (const char *rest : {"\n", "1,30,0\n"})
+    {
+        Serial.in = std::string(63, 'x');
+        run(1);
+        i2cNow(60);
+        Serial.in = "\nOFF";
+        run(90);
+        CHECK(target[0] == 60 && target[1] == 60);
+        run(20);
+        CHECK(offNow());
+        Serial.in = rest;
+        run(1);
+        CHECK(target[0] == (*rest == '1' ? 30 : 0) && target[1] == 0);
+        send("OFF");
     }
     // The buffer fills up again: what was lost may have been an OFF.
     Serial.in = std::string(63, 'x');

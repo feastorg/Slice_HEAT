@@ -111,6 +111,7 @@ volatile bool i2cClear = false;
 volatile float i2cTarget, i2cRamp;
 
 const unsigned long RX_IDLE_MS = 100;
+const unsigned long RX_LINE_MS = 5000;  // a line that stops for longer is dropped
 char line[40];
 uint8_t lineLen = 0;      // stops at sizeof line, which marks a line too long
 bool rxOverrun = false;   // dropping input until the line is idle
@@ -359,28 +360,29 @@ char *nextField(char *&rest) {
   return f;
 }
 
+uint8_t offSeen = 0;  // of "OFF 1" at the end of what was read: 3 is OFF, 4 the space, 5 the channel
+
 // Follows every byte that is read, also of dropped input. At the end of a line that
 // ends in OFF or OFF <ch> it turns off what that says, whatever is before it, and
 // returns true: refused, it would leave a heater on.
 bool takeOff(char c) {
-  static uint8_t seen = 0;  // of "OFF 1": 3 is OFF, 4 the space, 5 the channel
   static uint8_t ch;
   if (c == '\r' || c == '\0') return false;
   c = toupper(c);
   if (c == '\n') {
-    const uint8_t was = seen;
-    seen = 0;
+    const uint8_t was = offSeen;
+    offSeen = 0;
     if (was == 5) channelOff(ch);
     else if (was >= 3) stopHeating();
     return was >= 3;
   }
-  if (c == 'O') seen = 1;
-  else if (c == 'F' && (seen == 1 || seen == 2)) seen++;
-  else if (c == ' ' && seen >= 3) seen = max(seen, 4);
-  else if ((c == '1' || c == '2') && seen == 4) {
-    seen = 5;
+  if (c == 'O') offSeen = 1;
+  else if (c == 'F' && (offSeen == 1 || offSeen == 2)) offSeen++;
+  else if (c == ' ' && offSeen >= 3) offSeen = max(offSeen, 4);
+  else if ((c == '1' || c == '2') && offSeen == 4) {
+    offSeen = 5;
     ch = c - '1';
-  } else seen = 0;
+  } else offSeen = 0;
   return false;
 }
 
@@ -431,13 +433,30 @@ void pollOverrun() {
     lastRx = millis();
   }
   if (millis() - lastRx >= RX_IDLE_MS) {
+    if (offSeen >= 3) takeOff('\n');  // its line end may never come
     rxOverrun = false;
     rxOld = 0;  // those were dropped with the rest
   }
 }
 
+// Half a line would wait for ever: its rest, or just a line end, would run it hours
+// later. Only an OFF at its end counts, and half an OFF with its rest.
+bool dropCut() {
+  static unsigned long lastByte = 0;
+  if (!Serial.available()) return false;
+  const bool cut = lineLen && millis() - lastByte >= RX_LINE_MS;
+  lastByte = millis();
+  if (!cut) return false;
+  lineLen = 0;
+  rxStale = false;
+  if (offSeen >= 3) takeOff('\n');
+  else Serial.println(F("ERR: line cut, send it again"));
+  return true;
+}
+
 // At most one line per loop pass.
 void pollSerial() {
+  if (dropCut()) return;
   while (Serial.available()) {
     if (!lineLen) lineStart = rxRead;
     const char c = readRx();
