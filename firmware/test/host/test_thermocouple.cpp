@@ -203,6 +203,13 @@ int main()
     Wire.hostWrite(hot);
     Wire.hostWrite("C");
     hostLevel[2] = HIGH;
+    ticks(2);
+    CHECK(estop && target[0] == 0);
+    // Nor does a C clear a stop that came while the C was being handled.
+    pass(1);
+    hostIsr();
+    clearEstop();
+    CHECK(estop);
     pass(1);
     send("C\n");
     ticks(6);

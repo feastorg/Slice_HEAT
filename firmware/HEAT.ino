@@ -149,8 +149,7 @@ void stopHeating() {
 void estopISR() {
   estop = true;
   estopNew = true;
-  i2cNew = false;  // received before the stop
-  i2cClear = false;
+  i2cClear = false;  // received before the stop
 }
 
 // Not a stop that pollEstop() has yet to act on: the clear is older than it.
