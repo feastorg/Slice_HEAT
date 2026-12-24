@@ -79,6 +79,34 @@ int main()
     run(5000);
     CHECK(bsc_host_led_writes == writes);
 
+    // The highest target is 90 °C, over I2C too. A higher one changes nothing.
+    CHECK(send("0,90,0").empty() && target[0] == 90);
+    CHECK(send("0,90.5,0").substr(0, 4) == "ERR:" && target[0] == 90);
+    i2c(60);
+    CHECK(target[0] == 60 && !printed("ERR"));
+    i2c(90.5f);
+    CHECK(target[0] == 60 && printed("ERR: I2C target refused\r\n"));
+    i2c(90);
+    CHECK(target[0] == 90);
+
+    // A small heater, 20 J/K and 42 W, with a sensor that lags 30 s, and a larger
+    // one, 100 J/K. Without a stop for the integral the first passes 100 °C.
+    for (double heat : {20.0, 100.0})
+    {
+        send("OFF");
+        send("1,90,0");
+        double t = 20, sensor = 20, top = 0;
+        for (int i = 0; i < 4 * 3600 && !fault; i++)
+        {
+            t += ((enabled() ? hostPwm[PWM1] / 255.0 * 42 : 0) - 0.323 * (t - 20)) / heat / 4;
+            sensor += (t - sensor) / 30 / 4;
+            chip[0] = celsius(sensor);
+            run(250);
+            top = max(top, sensor);
+        }
+        CHECK(!fault && top < 95.5 && sensor > 89.5 && sensor < 90.7);
+    }
+
     // An I2C read gives channel 1's temperature and setpoint, from a copy that is
     // made with interrupts off.
     chip[0] = celsius(41.25f);

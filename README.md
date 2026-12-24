@@ -174,7 +174,7 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 
 Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
 tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
-for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
+for both; target up to 90, 0 or less is off; ramp 0-10000, 0 steps straight to
 the target). `OFF` turns both heaters off at once, `OFF 1` or `OFF 2` one of them, and
 sets the target to 0; it clears no fault and no E-stop latch. A line that is malformed or out of range answers `ERR` and changes
 nothing; a good one has no reply. The sketch prints
@@ -182,6 +182,11 @@ setpoint, temperature and duty for both channels once a second. Its I2C address 
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
 and `ERR: I2C target refused` is printed on serial.
+Earlier versions of the sketch took targets up to 100. One above 90 is refused now,
+and the target from before it stays in force: an I2C controller gets no answer, so read
+the setpoint back. Such a target could overshoot into the over-temperature fault at 100 °C.
+In simulation with heaters of 20 to 1000 J/K at 42 W, and a sensor that lags up to 30 s,
+a target of 90 overshoots to 95 °C at most.
 The last command counts, whether it came over I2C or serial: an I2C target or the byte
 0x43 replaces the serial lines begun before it that still wait, and each answers
 `ERR: STALE, send it again`. Only an `OFF` always counts, however old it is; a target
@@ -245,8 +250,9 @@ so the fault takes longer:
 | 1 °C | 590 s |
 | 0.25 °C | 2120 s |
 
-A noisy reading takes longer still: up to 39 minutes in simulation at 1 °C under the
-target with 0.5 °C rms of noise, and with 1 °C rms it was not caught in 4 hours. So one
+A noisy reading takes longer still: at 1 °C under the target with 0.5 °C rms of noise,
+half of 20 simulated runs took over 28 minutes and the longest 140, and with 1 °C rms it
+was not caught in 4 hours. So one
 stuck within about 1 °C of the target may never be caught. The heater's own thermal
 cutoff has to cover that.
 

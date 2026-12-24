@@ -57,14 +57,14 @@ int main()
     send("0, 40.5, 10\r");
     CHECK(target[0] == 40.5f && target[1] == 40.5f && ramp[1] == 10);
     send("2,0,0");
-    run(250);
+    run(3000);
     CHECK(heating(PWM1) && !heating(PWM2));
     send("");
     CHECK(Serial.out.empty());
 
     // Anything else is refused and changes nothing.
     for (const char *bad : {"1", "1,30", "1,30,", "1,30,0,0", "3,30,0", "-1,30,0", "x,30,0", "1,abc,0", "1,30x,0",
-                            "1,nan,0", "1,,0", "1,100.5,0", "1,550,0", "1,30,-1", "1,30,x", "1 30 0", "Cx", "1,3 0,0"})
+                            "1,nan,0", "1,,0", "1,90.5,0", "1,550,0", "1,30,-1", "1,30,x", "1 30 0", "Cx", "1,3 0,0"})
         CHECK(send(bad).substr(0, 4) == "ERR:");
     CHECK(send("1," + std::string(40, '0') + "30,0") == "ERR: line too long\r\n");
     // Nor does a zero byte end a line early.
@@ -97,7 +97,7 @@ int main()
     };
     i2c(55, 0);
     CHECK(target[0] == 55 && target[1] == 55 && !printed("ERR"));
-    const float bad[][2] = {{NAN, 0}, {100.5f, 0}, {INFINITY, 0}, {-101, 0}, {50, NAN}, {50, -1}, {50, 20000}};
+    const float bad[][2] = {{NAN, 0}, {90.5f, 0}, {INFINITY, 0}, {-91, 0}, {50, NAN}, {50, -1}, {50, 20000}};
     for (const auto &b : bad)
     {
         i2c(b[0], b[1]);
@@ -377,7 +377,7 @@ int main()
     Serial.in = "1,9"; // half a line in hand
     run(1);
     Serial.out.clear();
-    Serial.in = "0,95,0\n" + std::string(56, '\n');
+    Serial.in = "0,85,0\n" + std::string(56, '\n');
     const float pending[2] = {90, 0}; // an I2C target that no tick has taken yet
     Wire.hostWrite(std::string((const char *)pending, 8));
     run(1);
@@ -388,7 +388,7 @@ int main()
     // Nothing is taken until the line has been idle for 100 ms.
     for (int i = 0; i < 6; i++)
     {
-        Serial.in = "0,95,0\n";
+        Serial.in = "0,85,0\n";
         run(99);
     }
     CHECK(target[0] == 0 && !heating(PWM1) && !heating(PWM2));

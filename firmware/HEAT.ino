@@ -48,7 +48,8 @@
 #include "max31855.h"
 
 #define I2C_ADR 6
-#define MAXTEMP 100.0
+#define MAXTEMP 100.0   // above it: fault
+#define MAXTARGET 90.0  // room for the overshoot
 #define MAXRAMP 10000.0
 
 // No rise: a heater has been at full power for NO_RISE_MS and its temperature has
@@ -150,7 +151,7 @@ void command(int ch, float t, float r) {
 
 // What a command may carry. False for NAN.
 bool inRange(float t, float r) {
-  return t >= -MAXTEMP && t <= MAXTEMP && r >= 0 && r <= MAXRAMP;
+  return t >= -MAXTARGET && t <= MAXTARGET && r >= 0 && r <= MAXRAMP;
 }
 
 // Refuses every line begun before now, in hand or still unread: one that began
@@ -344,11 +345,11 @@ void handleLine(char *s, bool stale) {
   }
   float t, r;
   char *ft = nextField(rest), *fr = nextField(rest);
-  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTEMP, &t) &&
+  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTARGET, MAXTARGET, &t) &&
       bsc::parseFloat(fr, 0, MAXRAMP, &r))
     command(ch, t, r);
   else
-    Serial.println(F("ERR: want <ch 0-2>,<C, max 100>,<C/min>, OFF, OFF <ch> or C"));
+    Serial.println(F("ERR: want <ch 0-2>,<C, max 90>,<C/min>, OFF, OFF <ch> or C"));
 }
 
 // A full receive buffer may have lost bytes, and what is left can join up into
@@ -506,7 +507,9 @@ void loop() {
         integ[c] = 0;
         duty[c] = 0;
       } else {
-        integ[c] = constrain(integ[c] + KI * err * dt, 0, 255);
+        // Not far past full power, or it overshoots. A little, or noise in a reading
+        // takes the output below it, and checkRise() starts again.
+        if (KP * err + integ[c] < 255 + 60) integ[c] = constrain(integ[c] + KI * err * dt, 0, 255);
         duty[c] = (uint8_t)constrain(KP * err + integ[c], 0, 255);
       }
       analogWrite(PIN_PWM[c], duty[c]);
