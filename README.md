@@ -102,7 +102,10 @@ requires of a G3 board.
   fan, pump) relies on the on-board freewheel diodes D3/D4 alone, and they
   are B340A parts rated 3 A average: keep inductive loads to 3 A per
   channel.
-- PGND meets the logic ground at one point on the board (NT2).
+- PGND meets the logic ground at one point on the board, through R23 (100 Ω, 1 W). So the
+  heater current stays in J6's wires, also when the heater supply shares its negative with the
+  Loaf's: in simulation 3 mA of 7 A goes through the bus ground. With a separate supply, R23
+  holds PGND within 0.2 V of the logic ground, which the low-side gates need.
 - The bus ground (J2 pins 1, 5 and 10, GNDPWR) meets the logic ground
   only at NT1, beside the buck converter.
 - Copper: 1 oz (35 µm) on both layers of a 1.6 mm board. The
@@ -127,8 +130,9 @@ requires of a G3 board.
   D2 reads the same wrong level, so neither the hardware nor the sketch sees
   the stop.
 - Connect J6's minus first and remove it last, with the supply off. With plus
-  connected and minus loose, the heater current, up to 7 A, returns through NT2,
-  the logic ground, NT1 and the bus instead.
+  connected and minus loose, the heaters stay cold: PGND rises to about 3 V, and
+  only about 30 mA returns through R23 and the bus ground (simulated, for a supply that
+  shares its negative with the Loaf's).
 - Thermocouples: use insulated (sheathed or ungrounded-junction) probes.
   A junction touching a live heater conductor puts up to 12 V on T+/T-,
   far past the MAX31855's absolute maximum of VCC + 0.3 V (3.6 V on its
@@ -139,10 +143,10 @@ requires of a G3 board.
   opens, and C18 (polarised) is reverse biased. There is no
   reverse-polarity protection on the board: check the polarity before
   connecting the supply.
-- **If the heater supply is also the Loaf's supply, or shares its negative,
-  swapped wires at J6 short it through the bus ground.** Nothing on this
-  board is in that path: only the fuse at the supply's + opens it.
-  The bus ground track gets very hot before it does, so check the polarity first.
+- The heater supply may also be the Loaf's supply, or share its negative. Swapped wires at J6
+  then short it through D2 and the MOSFETs, as with any supply, and only the fuse at the
+  supply's + opens it. R23 keeps that short off the bus ground: about 0.1 A goes that way, and
+  R23 takes 0.6 W, or up to 1.4 W if D2 burns open first and no fuse is fitted.
 
 ### E-stop
 
