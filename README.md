@@ -158,8 +158,9 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
 
 > **What the sketch does not guard against.** A thermocouple that has fallen off the
-> heater, or one stuck at a believable temperature: the heater then runs at full
-> power for as long as the target is above that reading. And there is no command
+> heater, or one stuck at a believable temperature, is only caught by the no-rise
+> fault below, after minutes at full power, and not if its reading still rises. A
+> reading near the target gives less than full power, and takes longer. And there is no command
 > timeout: a target stays until a new command, a stop, a fault or a reset. Give
 > every heater its own thermal cutoff.
 
@@ -187,6 +188,29 @@ a row on either channel, or a temperature above 100 C, are a fault: the sketch d
 HTR_EN and both PWMs until the next command, and sets both targets to 0, so a command
 for one channel does not restart the other. That goes for a channel you do not use
 too, so both need a thermocouple.
+
+**No rise.** When a heater has been at full power for 120 s and its temperature has
+risen less than 2 °C in that time, the sketch prints
+`ERR: NO RISE on channel 1, heaters off` and holds both heaters off as for any other
+fault. The two numbers are starting points, not measurements. A false trip only
+turns the heaters off, but a slow heater needs them changed: if yours takes longer
+than 120 s for 2 °C from cold at full power, set `-DNO_RISE_MS=` above that time in
+`build_flags` in `firmware/platformio.ini`. A heater too weak to reach its target ends
+at full power with no rise, and faults too: lower the target. `-DNO_RISE_DELTA_C=`
+changes the 2 °C, and `-DNO_RISE_MS=0` switches the check off. After a cold load has
+taken the heater down, 2 °C above the lowest reading when the time is up is enough.
+
+The time counts from full power. A reading stuck closer to the target gets there later,
+so the fault takes longer:
+
+| Stuck under the target by | Fault after |
+| --- | --- |
+| 13 °C or more | 120 s |
+| 12 °C | 123 s |
+| 5 °C | 182 s |
+| 2 °C | 335 s |
+| 1 °C | 590 s |
+| 0.25 °C | 2120 s |
 
 Leave a pause between commands, otherwise bytes are lost: the receive buffer
 holds 63. When it has been full, the sketch turns both heaters off, sets both

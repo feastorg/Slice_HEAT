@@ -16,7 +16,8 @@
 // goes off on the first bad one. HTR_EN drops, and both PWMs go to 0, on a
 // thermocouple fault (three bad reads in a row, on either channel, heating or
 // not), on either channel above MAXTEMP, or with E_STOP low. A thermocouple or
-// over-temperature fault latches until a new command arrives, and sets both
+// over-temperature fault, or no rise at full power (checkRise), latches until a
+// new command arrives, and sets both
 // targets to 0, so that a command for one channel cannot restart the other.
 //
 // E_STOP low (polled each loop pass, and a falling edge on D2/INT0 between
@@ -45,6 +46,17 @@
 #define I2C_ADR 6
 #define MAXTEMP 100.0
 #define MAXRAMP 10000.0
+
+// No rise: a heater has been at full power for NO_RISE_MS and its temperature has
+// risen less than NO_RISE_DELTA_C in that time. Starting points, not measured
+// values: the time must be longer than the slowest healthy heater takes for that
+// rise from cold. 0 ms switches the check off.
+#ifndef NO_RISE_MS
+#define NO_RISE_MS 120000
+#endif
+#ifndef NO_RISE_DELTA_C
+#define NO_RISE_DELTA_C 2.0
+#endif
 
 const uint8_t PIN_PWM[2] = {11, 10};
 const uint8_t PIN_CS[2] = {8, 6};
@@ -154,9 +166,12 @@ uint8_t readRx() {
   return c;
 }
 
+bool timing[2] = {false, false};  // checkRise() has a window open
+
 // Heaters off, and nothing asked for before now heats again.
 void stopHeating() {
   i2cNew = false;
+  timing[0] = timing[1] = false;
   allOff();
   for (uint8_t c = 0; c < 2; c++) {
     target[c] = 0;
@@ -199,6 +214,37 @@ void setFault() {
   }
   fault = true;
 }
+
+#if NO_RISE_MS
+// Run on each reading. Catches a thermocouple that is off the heater, or stuck.
+void checkRise(uint8_t c) {
+  static unsigned long since[2];
+  static float from[2], lowest[2];
+  if (duty[c] < 255) {
+    // The second off after a bad reading does not count as less than full power,
+    // or one a minute would put the fault off for ever.
+    if (goodReads[c] >= GOOD_READS) timing[c] = false;
+    return;
+  }
+  bool restart = !timing[c] || temp[c] - from[c] >= NO_RISE_DELTA_C;
+  if (!restart) {
+    lowest[c] = min(lowest[c], temp[c]);
+    if (millis() - since[c] < NO_RISE_MS) return;
+    // A cold load took it down, and it is on its way up again.
+    restart = temp[c] - lowest[c] >= NO_RISE_DELTA_C;
+  }
+  if (restart) {
+    timing[c] = true;
+    since[c] = millis();
+    from[c] = lowest[c] = temp[c];
+    return;
+  }
+  setFault();
+  Serial.print(F("ERR: NO RISE on channel "));
+  Serial.print(c + 1);
+  Serial.println(F(", heaters off"));
+}
+#endif
 
 void receiveEvent(int n) {
   FloatBytes a, b;
@@ -414,6 +460,9 @@ void loop() {
         duty[c] = (uint8_t)constrain(KP * err + integ[c], 0, 255);
       }
       analogWrite(PIN_PWM[c], duty[c]);
+#if NO_RISE_MS
+      checkRise(c);
+#endif
     }
   }
 
