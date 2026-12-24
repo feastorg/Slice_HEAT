@@ -361,6 +361,7 @@ char *nextField(char *&rest) {
 }
 
 uint8_t offSeen = 0;  // of "OFF 1" at the end of what was read: 3 is OFF, 4 the space, 5 the channel
+uint8_t offs = 0;  // how many OFFs stand in this line
 
 // Follows every byte that is read, also of dropped input. At the end of a line that
 // ends in OFF or OFF <ch> it turns off what that says, whatever is before it, and
@@ -372,12 +373,15 @@ bool takeOff(char c) {
   if (c == '\n') {
     const uint8_t was = offSeen;
     offSeen = 0;
-    if (was == 5) channelOff(ch);
+    // Two are two lines without the line end between them: both heaters.
+    const bool two = offs >= 2;
+    offs = 0;
+    if (was == 5 && !two) channelOff(ch);
     else if (was >= 3) stopHeating();
     return was >= 3;
   }
   if (c == 'O') offSeen = 1;
-  else if (c == 'F' && (offSeen == 1 || offSeen == 2)) offSeen++;
+  else if (c == 'F' && (offSeen == 1 || offSeen == 2)) offs += ++offSeen == 3 && offs < 2;
   else if (c == ' ' && offSeen >= 3) offSeen = max(offSeen, 4);
   else if ((c == '1' || c == '2') && offSeen == 4) {
     offSeen = 5;
@@ -434,30 +438,34 @@ void pollOverrun() {
   }
   if (millis() - lastRx >= RX_IDLE_MS) {
     if (offSeen >= 3) takeOff('\n');  // its line end may never come
+    offs = 0;
     rxOverrun = false;
     rxOld = 0;  // those were dropped with the rest
   }
 }
 
 // Half a line would wait for ever: its rest, or just a line end, would run it hours
-// later. Only an OFF at its end counts, and half an OFF with its rest.
-bool dropCut() {
+// later. So it is dropped once it has waited for RX_LINE_MS, also if nothing more comes.
+// Only an OFF at its end counts, and half an OFF with its rest. n is how many bytes wait:
+// asked again, a byte that came in between would be read without this check.
+bool dropCut(int n) {
   static unsigned long lastByte = 0;
-  if (!Serial.available()) return false;
-  const bool cut = lineLen && millis() - lastByte >= RX_LINE_MS;
-  lastByte = millis();
+  const bool cut = !n && lineLen && millis() - lastByte >= RX_LINE_MS;
+  if (n || cut) lastByte = millis();
   if (!cut) return false;
   lineLen = 0;
   rxStale = false;
   if (offSeen >= 3) takeOff('\n');
   else Serial.println(F("ERR: line cut, send it again"));
+  offs = 0;
   return true;
 }
 
 // At most one line per loop pass.
 void pollSerial() {
-  if (dropCut()) return;
-  while (Serial.available()) {
+  int n = Serial.available();
+  if (dropCut(n)) return;
+  while (n--) {
     if (!lineLen) lineStart = rxRead;
     const char c = readRx();
     if (rxOld) {

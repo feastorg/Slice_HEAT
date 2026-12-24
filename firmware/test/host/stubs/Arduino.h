@@ -132,7 +132,16 @@ public:
     using Print::write;
     size_t write(uint8_t c) override { out += (char)c; return 1; }
     void begin(unsigned long) {}
-    int available() { return (int)in.size(); }
+    // A byte can come right after the firmware asked for one, or read one: these may add it.
+    void (*onAvailable)() = nullptr;
+    void (*onRead)() = nullptr;
+    int available()
+    {
+        const int n = (int)in.size();
+        if (onAvailable)
+            onAvailable();
+        return n;
+    }
     int availableForWrite() { return room; }
     int read()
     {
@@ -140,6 +149,8 @@ public:
             return -1;
         const int c = (unsigned char)in[0];
         in.erase(0, 1);
+        if (onRead)
+            onRead();
         return c;
     }
     operator bool() const { return true; }

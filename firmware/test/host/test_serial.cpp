@@ -1,7 +1,9 @@
 // The serial and I2C commands: what is refused, and a full receive buffer, which
 // turns the heaters off.
+#include <vector> // before the macros of Arduino.h
 #include <Arduino.h>
 #include "check.h"
+#include "late_byte.h"
 
 // The Arduino builder declares a sketch's functions; these are used before
 // they are defined.
@@ -303,10 +305,41 @@ int main()
             run(300);
             CHECK(heating(PWM1) && heating(PWM2));
             CHECK(send(cut + e.off).empty());
-            CHECK(target[0] == e.t0 && target[1] == e.t1);
-            CHECK((hostPwm[PWM1] > 0) == (e.t0 > 0) && (hostPwm[PWM2] > 0) == (e.t1 > 0));
+            const bool two = cut.find("OFF") != std::string::npos; // two OFFs are for both
+            const float t0 = two ? 0 : e.t0, t1 = two ? 0 : e.t1;
+            CHECK(target[0] == t0 && target[1] == t1);
+            CHECK((hostPwm[PWM1] > 0) == (t0 > 0) && (hostPwm[PWM2] > 0) == (t1 > 0));
             CHECK(send("1,30,0").empty() && target[0] == 30); // the next line is a new one
         }
+    // Two OFFs in a line are two lines without the line end between them, so both heaters
+    // go off. The count starts again with each line.
+    for (const char *line : {"OFFOFF 1", "OFF OFF 1", "OFF 1OFF 2", "OFF 2OFF 1", "OFF 1 OFF 2", "OFF1OFF 2", "OFF 2,60,0OFF 1", "off 1off 1", "OFFOFFOFF 2"})
+    {
+        send("0,60,0");
+        CHECK(send(line).empty() && offNow());
+        send("0,60,0");
+        CHECK(send("OFF 1").empty() && target[0] == 0 && target[1] == 60);
+        send("OFF 1 x"); // refused, and not counted against the next line
+        CHECK(send("OFF 1").empty() && target[1] == 60);
+        Serial.in = "OFF 1 x";
+        run(5100); // dropped
+        CHECK(send("OFF 1").empty() && target[1] == 60);
+        Serial.in = "OFF 1 x";
+        run(1);
+        Serial.in = std::string(63, 'x');
+        run(150);
+        send("0,60,0");
+        CHECK(send("OFF 1").empty() && target[1] == 60);
+        Serial.in = std::string(63, 'x');
+        run(1);
+        Serial.in = "\nOFF 1 x"; // in dropped input
+        run(150);
+        const float both[2] = {60, 0};
+        Wire.hostWrite(std::string((const char *)both, 8));
+        run(1);
+        CHECK(send("OFF 1").empty() && target[1] == 60);
+    }
+
     // Half a line that stops for 5 s is dropped: neither its rest nor a line end runs it.
     // An OFF in it counts, also with its rest only.
     const std::string cutReply = "ERR: line cut, send it again\r\n";
@@ -315,25 +348,26 @@ int main()
         {"7777777777777777777777777777777777777777777777777777", "0,50,0\n", 50, 50, true}, {"OFF", "\n", 0, 0, false}, {"0,60,0OFF ", "0,50,0\n", 50, 50, false},
         {"1,6OFF 1", "\n", 0, 20, false}, {"OF", "F\n", 0, 0, true}, {"OFF 2", "0,60,0\n", 60, 60, false}, {"OFF ", "1\n", 0, 0, false}, {"", "0,60,0\n", 60, 60, false}};
     for (const auto &c : cuts)
-        for (int gap : {4900, 5000, 20000})
+        for (int gap : {4900, 5100, 20000})
         {
             if (gap == 4900 && *c.half)
                 continue; // the other rows are about the drop
             send("0,20,0");
             Serial.out.clear();
             Serial.in = c.half;
-            run(1);
-            CHECK(target[0] == 20 && Serial.in.empty() && Serial.out.empty());
-            run(gap - 1);
-            Serial.out.clear(); // the status lines
-            Serial.in = c.rest;
-            run(1);
-            const bool dropped = gap >= 5000;
-            CHECK((Serial.out.substr(0, cutReply.size()) == cutReply) == (dropped && c.cut));
-            const char *off = strstr(c.half, "OFF"); // it counts in the pass that sees the next byte
+            run(4900);
+            CHECK(target[0] == 20 && target[1] == 20 && !printed("ERR"));
+            Serial.out.clear();
+            run(gap - 4900);
+            const bool dropped = gap > 5000 && *c.half;
+            CHECK(printed(cutReply.c_str()) == (dropped && c.cut));
+            const char *off = strstr(c.half, "OFF"); // it counts then, with nothing behind it
             if (dropped && off)
                 CHECK(target[0] == (!strcmp(off, "OFF 2") ? 20 : 0) && target[1] == (!strcmp(off, "OFF 1") ? 20 : 0));
-            run(1);
+            else
+                CHECK(target[0] == 20 && target[1] == 20);
+            Serial.in = c.rest;
+            run(2);
             CHECK(target[0] == c.t0 && target[1] == c.t1);
         }
     // One typed slowly counts.
@@ -345,6 +379,19 @@ int main()
         run(1);
     }
     CHECK(target[0] == 60 && target[1] == 60);
+    // A byte that is there when the 5 s end, but not read yet, is not late.
+    send("0,20,0");
+    Serial.in = "0,60,";
+    run(1);
+    hostMs += 5000;
+    Serial.in = "0\n";
+    run(1);
+    CHECK(target[0] == 60);
+    send("0,0,0");
+    chip[0] = chip[1] = celsius(70); // warm enough, or it would be a no-rise fault
+    lateByte::test(run, [] { return target[0] == 60 && target[1] == 60; }, "0,60,", "0\n", "0,60,0\n", "0,6OFF");
+    lateByte::cuts(run, [] { return std::make_pair(target[0], target[1]); }, {"0,60,0", "1,90,0", "2,50,10", "0,1,2", " 1 , 45.5 , 100 "});
+    chip[0] = chip[1] = celsius(20);
     // What is left of an old line does not make the next one old.
     Serial.in = "0,7";
     run(1);

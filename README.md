@@ -197,9 +197,10 @@ sets the target to 0; it clears no fault and no E-stop latch. It counts in lower
 end of any line, also behind half a line that was cut, in a line that is too long or one with a zero byte:
 refused there, it would leave the heater on. So `1,60,0 OFF` turns both off. With anything but spaces
 behind it, it is no `OFF`.
-A line that stops for 5 s before its end is dropped, and the next byte answers
+Two of them in one line, as when the line end between `OFF 1` and `OFF 2` was lost, turn both heaters off.
+A line that stops for 5 s before its end is dropped then, with the answer
 `ERR: line cut, send it again`, so half a target cannot heat later. An `OFF` that waits like that counts
-when the next byte comes, and one in dropped input when the drop ends. A line that is malformed or out of range answers `ERR` and changes
+then, and one in dropped input when the drop ends. A line that is malformed or out of range answers `ERR` and changes
 nothing; a good one has no reply. The sketch prints
 setpoint, temperature and duty for both channels once a second. Its I2C address is
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
