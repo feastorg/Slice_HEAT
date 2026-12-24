@@ -133,6 +133,12 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > only, and an I2C write sets both channels), a command watchdog, and the
 > port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
 
+> **What the sketch does not guard against.** A thermocouple that has fallen off the
+> heater, or one stuck at a believable temperature: the heater then runs at full
+> power for as long as the target is above that reading. And there is no command
+> timeout: a target stays until a new command, a stop, a fault or a reset. Give
+> every heater its own thermal cutoff.
+
 Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
 tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
 for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
