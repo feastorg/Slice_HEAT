@@ -19,6 +19,9 @@ inline float max31855Celsius(uint32_t raw)
     const float coldJunction = (int16_t)(raw & 0xFFF0) / 256.0f;
     if (coldJunction < -40 || coldJunction > 125)
         return NAN;
-    // D31..D18: signed, 0.25 °C per LSB.
-    return (int16_t)(raw >> 16) / 4 * 0.25f;
+    // D31..D18: signed, 0.25 °C per LSB. The chip's type K range is -200 to
+    // 1350 °C. -40 °C is also the coldest the chip itself works at, so a heater
+    // that reads less is not cold: its thermocouple is reversed or faulty.
+    const float t = (int16_t)(raw >> 16) / 4 * 0.25f;
+    return t >= -40 && t <= 1350 ? t : NAN;
 }

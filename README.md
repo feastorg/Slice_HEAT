@@ -145,8 +145,9 @@ and `ERR: I2C target refused` is printed on serial.
 
 A heater goes off on the first bad reading of its thermocouple, and heats again
 only after four good ones in a row, one second. A bad reading is any fault the
-MAX31855K reports (open, shorted to GND or VCC), and a frame that is no reading at
-all, as from a converter that is dead or has no supply; it prints as `nan`. Three in
+MAX31855K reports (open, shorted to GND or VCC), a frame that is no reading at all,
+as from a converter that is dead or has no supply, and a temperature below -40 °C or
+above 1350 °C, as from a reversed thermocouple on a hot heater; it prints as `nan`. Three in
 a row on either channel, or a temperature above 100 C, are a fault: the sketch drops
 HTR_EN and both PWMs until the next command. That goes for a channel you do not use
 too, so both need a thermocouple.

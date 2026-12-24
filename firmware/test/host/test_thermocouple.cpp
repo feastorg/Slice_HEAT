@@ -47,10 +47,10 @@ static void onDisable()
 int main()
 {
     // The frame: data sheet Table 4, then what is not a good reading.
-    CHECK(max31855Celsius(0x64001900) == 1600.0f);
+    CHECK(max31855Celsius(0x3E801900) == 1000.0f);
     CHECK(max31855Celsius(celsius(100.75f)) == 100.75f);
     CHECK(max31855Celsius(0xFFFC1900) == -0.25f);
-    CHECK(max31855Celsius(0xF0601900) == -250.0f);
+    CHECK(max31855Celsius(celsius(-40)) == -40.0f && max31855Celsius(celsius(1350)) == 1350.0f);
     CHECK(max31855Celsius(0x00001900) == 0.0f);
     CHECK(max31855Celsius(0x0190D800) == 25.0f); // cold junction at -40 °C
     CHECK(max31855Celsius(0x01907D00) == 25.0f); // and at 125 °C
@@ -58,7 +58,8 @@ int main()
     const uint32_t bad[] = {0,          0xFFFFFFFF, good | 1UL << 17, good | 1UL << 3, // dead, stuck high, reserved bits
                             good | 1UL << 16 | 1, good | 1UL << 16 | 2, good | 1UL << 16 | 4, // open, shorts
                             good | 1UL << 16, good | 1,                 // fault bits that disagree
-                            0x0190D7F0, 0x01907D10, 0x01908000};        // cold junction out of range
+                            0x0190D7F0, 0x01907D10, 0x01908000,         // cold junction out of range
+                            celsius(-40.25f), celsius(1350.25f), 0x80001900}; // outside the range, down to -2048 °C
     for (uint32_t f : bad)
         CHECK(isnan(max31855Celsius(f)));
 
