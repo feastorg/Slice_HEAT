@@ -142,6 +142,7 @@ requires of a G3 board.
 - **If the heater supply is also the Loaf's supply, or shares its negative,
   swapped wires at J6 short it through the bus ground.** Nothing on this
   board is in that path: only the fuse at the supply's + opens it.
+  The bus ground track gets very hot before it does, so check the polarity first.
 
 ### E-stop
 
