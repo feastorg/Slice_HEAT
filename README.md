@@ -105,7 +105,8 @@ requires of a G3 board.
 - PGND meets the logic ground at one point on the board, through R23 (100 Ω, 1 W). So the
   heater current stays in J6's wires, also when the heater supply shares its negative with the
   Loaf's: in simulation 3 mA of 7 A goes through the bus ground. With a separate supply, R23
-  holds PGND within 0.2 V of the logic ground, which the low-side gates need.
+  holds PGND within 0.2 V of the logic ground between switching edges, which the low-side
+  gates need.
 - The bus ground (J2 pins 1, 5 and 10, GNDPWR) meets the logic ground
   only at NT1, beside the buck converter.
 - Copper: 1 oz (35 µm) on both layers of a 1.6 mm board. The
@@ -244,7 +245,8 @@ other fault. In simulation that comes after 1 to 46 minutes, depending on the he
 - a heater so fast that it passes 100 °C first, which is the over-temperature fault.
 
 Something else that heats the channel by 10 °C while it is off, such as hot water, sets
-off the fault too. A new command clears it, but does not repair the FET, and it allows
+off the fault too. So can a small heater whose sensor is much faster than the other
+channel's, when the two share heat. A new command clears it, but does not repair the FET, and it allows
 another minute and another 10 °C: in simulation a shorted heater of 200 J/K went to 70,
 75, 94 and then 100 °C with four commands, one after each fault. A controller that keeps
 sending its target does the same by itself. So send `OFF`, let the heater cool down, and
