@@ -39,7 +39,12 @@ inline void delayMicroseconds(unsigned) {}
 inline void noInterrupts() {}
 inline void interrupts() {}
 inline void pinMode(uint8_t pin, uint8_t mode) { hostMode[pin] = mode; }
-inline int digitalRead(uint8_t pin) { return hostLevel[pin]; }
+inline int (*hostOnDigitalRead)(uint8_t pin) = nullptr; // -1 for the pin's level
+inline int digitalRead(uint8_t pin)
+{
+    const int v = hostOnDigitalRead ? hostOnDigitalRead(pin) : -1;
+    return v < 0 ? hostLevel[pin] : v;
+}
 inline void digitalWrite(uint8_t pin, uint8_t v) { hostLevel[pin] = v; }
 inline void analogWrite(uint8_t pin, int v) { hostPwm[pin] = v; }
 #define digitalPinToInterrupt(pin) (pin)

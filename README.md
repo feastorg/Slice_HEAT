@@ -138,10 +138,16 @@ tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>
 for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
 the target). A line that is malformed or out of range answers `ERR` and changes
 nothing; a good one has no reply. The sketch prints
-setpoint, temperature and duty for both channels once a second. It drops
-HTR_EN and both PWMs on a thermocouple fault or above 100 C; that fault
-holds until the next command. Its I2C address is 6, the slice's default
-in `slice.yaml`.
+setpoint, temperature and duty for both channels once a second. Its I2C address is
+6, the slice's default in `slice.yaml`.
+
+A heater goes off on the first bad reading of its thermocouple, and heats again
+only after four good ones in a row, one second. A bad reading is any fault the
+MAX31855K reports (open, shorted to GND or VCC), and a frame that is no reading at
+all, as from a converter that is dead or has no supply; it prints as `nan`. Three in
+a row on either channel, or a temperature above 100 C, are a fault: the sketch drops
+HTR_EN and both PWMs until the next command. That goes for a channel you do not use
+too, so both need a thermocouple.
 
 Leave a pause between commands, otherwise bytes are lost: the receive buffer
 holds 63. When it has been full, the sketch turns both heaters off, sets both

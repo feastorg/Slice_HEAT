@@ -12,10 +12,11 @@
 //   D9  CLK, D7 SO, D8 CS1 (thermocouple 1), D6 CS2 (thermocouple 2):
 //       MAX31855K pair, read by software SPI through the 3.3 V shifters
 //
-// HTR_EN drops, and both PWMs go to 0, on a thermocouple fault (three
-// bad reads in a row), on either channel above MAXTEMP, or with E_STOP
-// low. A thermocouple or over-temperature fault latches until a new
-// command arrives.
+// A channel heats only after GOOD_READS good thermocouple reads in a row, and
+// goes off on the first bad one. HTR_EN drops, and both PWMs go to 0, on a
+// thermocouple fault (three bad reads in a row, on either channel, heating or
+// not), on either channel above MAXTEMP, or with E_STOP low. A thermocouple or
+// over-temperature fault latches until a new command arrives.
 //
 // E_STOP low (polled each tick, and a falling edge on D2/INT0 between
 // ticks) latches an E-stop: heaters off and both targets set to 0.
@@ -33,6 +34,7 @@
 //   channel 1's temperature and setpoint.
 #include <Wire.h>
 #include <bsc_parse.h>
+#include "max31855.h"
 
 #define I2C_ADR 6
 #define MAXTEMP 100.0
@@ -59,6 +61,8 @@ float ramp[2] = {0, 0};   // C per minute, 0 = step
 float integ[2] = {0, 0};
 uint8_t duty[2] = {0, 0};
 uint8_t badReads[2] = {0, 0};
+uint8_t goodReads[2] = {0, 0};
+const uint8_t GOOD_READS = 4;  // one second
 bool fault = false;
 volatile bool estop = false;  // latched by E_STOP low; cleared by clearEstop() or a reset
 
@@ -71,7 +75,7 @@ char line[40];
 uint8_t lineLen = 0;      // stops at sizeof line, which marks a line too long
 bool rxOverrun = false;   // dropping input until the line is idle
 
-// MAX31855: 32 bits, MSB first; D16 = fault, D31..D18 = 14-bit signed, 0.25 C.
+// MAX31855: 32 bits, MSB first. NAN for anything but a good reading.
 float readTC(uint8_t cs) {
   uint32_t d = 0;
   digitalWrite(PIN_CLK, LOW);
@@ -86,8 +90,7 @@ float readTC(uint8_t cs) {
     delayMicroseconds(10);
   }
   digitalWrite(cs, HIGH);
-  if (d & 0x10000UL) return NAN;
-  return ((int32_t)d >> 18) * 0.25;
+  return max31855Celsius(d);
 }
 
 void allOff() {
@@ -105,8 +108,7 @@ void command(int ch, float t, float r) {
     if (ch != 0 && ch != c + 1) continue;
     target[c] = t;
     ramp[c] = r;
-    if (r <= 0 || isnan(temp[c])) setpoint[c] = t;
-    else setpoint[c] = temp[c];
+    setpoint[c] = r <= 0 ? t : temp[c];  // NAN: the ramp starts at the first good read
   }
   fault = false;
 }
@@ -261,11 +263,13 @@ void loop() {
 
   for (uint8_t c = 0; c < 2; c++) {
     float v = readTC(PIN_CS[c]);
+    temp[c] = v;
     if (isnan(v)) {
+      goodReads[c] = 0;
       if (badReads[c] < 255) badReads[c]++;
     } else {
       badReads[c] = 0;
-      temp[c] = v;
+      if (goodReads[c] < 255) goodReads[c]++;
     }
     if (badReads[c] >= 3 || temp[c] > MAXTEMP) fault = true;
   }
@@ -282,13 +286,15 @@ void loop() {
   } else {
     digitalWrite(PIN_HTR_EN, HIGH);
     for (uint8_t c = 0; c < 2; c++) {
-      if (ramp[c] > 0 && setpoint[c] != target[c]) {
+      const bool ready = goodReads[c] >= GOOD_READS;
+      if (ready && isnan(setpoint[c])) setpoint[c] = temp[c];
+      if (ready && ramp[c] > 0 && setpoint[c] != target[c]) {
         float step = ramp[c] / 60.0 * dt;
         if (setpoint[c] < target[c]) setpoint[c] = min(setpoint[c] + step, target[c]);
         else setpoint[c] = max(setpoint[c] - step, target[c]);
       }
       float err = setpoint[c] - temp[c];
-      if (target[c] <= 0 || isnan(temp[c])) {
+      if (target[c] <= 0 || !ready) {
         integ[c] = 0;
         duty[c] = 0;
       } else {

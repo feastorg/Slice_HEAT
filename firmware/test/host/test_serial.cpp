@@ -1,5 +1,5 @@
-// The serial commands: what is refused, and a full receive buffer, which turns
-// the heaters off.
+// The serial commands: what is refused, and a full receive buffer, which
+// turns the heaters off.
 #include <Arduino.h>
 #include "check.h"
 
@@ -9,6 +9,22 @@ void clearEstop();
 #include "../../HEAT.ino"
 
 static const int ESTOP = 2, EN = 12, PWM1 = 11, PWM2 = 10;
+
+// Two MAX31855s on one SO line, each sending its frame while its CS is low.
+static uint32_t chip[2];
+static int so(uint8_t pin)
+{
+    static int bit = 0;
+    if (pin != 7)
+        return -1;
+    const int c = hostLevel[8] == LOW ? 0 : 1;
+    CHECK((hostLevel[8] == LOW) != (hostLevel[6] == LOW));
+    const int v = chip[c] >> (31 - bit) & 1;
+    bit = (bit + 1) % 32;
+    return v;
+}
+// A good frame, with the cold junction at 25 °C.
+static uint32_t celsius(float c) { return (uint32_t)(uint16_t)((int)(c * 4) * 4) << 16 | 0x1900; }
 
 static void run(int ms)
 {
@@ -30,10 +46,11 @@ static bool heating(int pwm) { return hostLevel[EN] == HIGH && hostPwm[pwm] > 0;
 
 int main()
 {
-    // SO stays low, which reads as 0 °C with no fault.
+    hostOnDigitalRead = so;
+    chip[0] = chip[1] = celsius(20);
     hostLevel[ESTOP] = HIGH;
     setup();
-    run(500);
+    run(1500);
     CHECK(!heating(PWM1) && !heating(PWM2));
 
     CHECK(send("1,50,0").empty());
