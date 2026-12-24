@@ -201,7 +201,8 @@ Two of them in one line, as when the line end between `OFF 1` and `OFF 2` was lo
 A line that stops for 5 s before its end is dropped then, with the answer
 `ERR: line cut, send it again`, so half a target cannot heat later. An `OFF` that waits like that counts
 then, and one in dropped input when the drop ends. A line that is malformed or out of range answers `ERR` and changes
-nothing; a good one has no reply. The sketch prints
+nothing; a good one has no reply. End each line with LF or CR LF: with CR alone nothing runs, and an
+`OFF` takes 5 s. The sketch prints
 setpoint, temperature and duty for both channels once a second. Its I2C address is
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
