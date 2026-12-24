@@ -253,6 +253,24 @@ int main()
     CHECK(target[0] == 42);
     send("0,0,0");
 
+    // A stop that ends while bytes are still being dropped does not make the
+    // first line after them an old one.
+    Serial.in = std::string(63, 'x');
+    hostLevel[ESTOP] = LOW;
+    run(20);
+    for (int i = 0; i < 40; i++)
+    {
+        Serial.in += "0,90,0\n";
+        if (i == 20)
+            hostLevel[ESTOP] = HIGH;
+        run(1);
+    }
+    run(150);
+    CHECK(send("C").empty() && !estop);
+    send("0,42,0");
+    CHECK(target[0] == 42);
+    send("0,0,0");
+
     // Two commands at once are both taken, one per pass.
     Serial.in = "1,45,0\n2,35,0\n";
     run(1);

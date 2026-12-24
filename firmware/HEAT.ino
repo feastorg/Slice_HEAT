@@ -323,7 +323,6 @@ void pollOverrun() {
     if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1) return;
     rxOverrun = true;
     lineLen = 0;
-    rxOld = 0;
     rxStale = false;
     stopHeating();
     Serial.println(F("ERR: OVERRUN, heaters off"));
@@ -333,7 +332,10 @@ void pollOverrun() {
     readRx();
     lastRx = millis();
   }
-  if (millis() - lastRx >= RX_IDLE_MS) rxOverrun = false;
+  if (millis() - lastRx >= RX_IDLE_MS) {
+    rxOverrun = false;
+    rxOld = 0;  // those were dropped with the rest
+  }
 }
 
 // At most one line per loop pass.
