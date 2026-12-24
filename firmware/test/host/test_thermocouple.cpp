@@ -74,6 +74,7 @@ int main()
     loop();
     CHECK(hostWdtResets == 1);
     send("0,50,0\n");
+    CHECK(GOOD_READS == 4); // one second
     ticks(GOOD_READS - 1);
     CHECK(!heating(PWM1) && !heating(PWM2));
     ticks(1);
