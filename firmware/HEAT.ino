@@ -30,7 +30,8 @@
 //   changes nothing. A full receive buffer turns the heaters off
 //   (pollOverrun).
 //   I2C (address 6): two floats, target and ramp, applied to both
-//   channels; one byte 0x43 clears the E-stop latch; a read returns
+//   channels, or refused with ERR on serial when out of the serial command's
+//   range or NAN; one byte 0x43 clears the E-stop latch; a read returns
 //   channel 1's temperature and setpoint.
 #include <Wire.h>
 #include <bsc_parse.h>
@@ -38,6 +39,7 @@
 
 #define I2C_ADR 6
 #define MAXTEMP 100.0
+#define MAXRAMP 10000.0
 
 const uint8_t PIN_PWM[2] = {11, 10};
 const uint8_t PIN_CS[2] = {8, 6};
@@ -113,6 +115,11 @@ void command(int ch, float t, float r) {
   fault = false;
 }
 
+// What a command may carry. False for NAN.
+bool inRange(float t, float r) {
+  return t >= -MAXTEMP && t <= MAXTEMP && r >= 0 && r <= MAXRAMP;
+}
+
 void estopISR() {
   estop = true;
 }
@@ -169,7 +176,7 @@ void handleLine(char *s) {
   float t, r;
   char *ft = nextField(rest), *fr = nextField(rest);
   if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTEMP, &t) &&
-      bsc::parseFloat(fr, 0, 10000, &r))
+      bsc::parseFloat(fr, 0, MAXRAMP, &r))
     command(ch, t, r);
   else
     Serial.println(F("ERR: want <ch 0-2>,<target C, up to 100>,<ramp C/min> or C"));
@@ -187,6 +194,7 @@ void pollOverrun() {
     if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1) return;
     rxOverrun = true;
     lineLen = 0;
+    i2cNew = false;  // or a target from just before would heat again
     allOff();
     for (uint8_t c = 0; c < 2; c++) {
       target[c] = 0;
@@ -254,7 +262,8 @@ void loop() {
     float t = i2cTarget, r = i2cRamp;
     i2cNew = false;
     interrupts();
-    command(0, t, r);
+    if (inRange(t, r)) command(0, t, r);
+    else Serial.println(F("ERR: I2C target refused"));
   }
   if (i2cClear) {
     i2cClear = false;

@@ -1,4 +1,4 @@
-// The serial commands: what is refused, and a full receive buffer, which
+// The serial and I2C commands: what is refused, and a full receive buffer, which
 // turns the heaters off.
 #include <Arduino.h>
 #include "check.h"
@@ -87,6 +87,33 @@ int main()
     run(250);
     CHECK(heating(PWM1));
 
+    // I2C: two floats for both channels. NAN and what the serial command would
+    // not take are refused.
+    auto i2c = [](float t, float r) {
+        std::string b((const char *)&t, 4);
+        b.append((const char *)&r, 4);
+        Serial.out.clear();
+        Wire.hostWrite(b);
+        run(250);
+    };
+    i2c(55, 0);
+    CHECK(target[0] == 55 && target[1] == 55 && !printed("ERR"));
+    const float bad[][2] = {{NAN, 0}, {100.5f, 0}, {INFINITY, 0}, {-101, 0}, {50, NAN}, {50, -1}, {50, 20000}};
+    for (const auto &b : bad)
+    {
+        i2c(b[0], b[1]);
+        CHECK(printed("ERR: I2C target refused\r\n") && target[0] == 55 && setpoint[0] == 55);
+    }
+    hostLevel[ESTOP] = LOW;
+    hostIsr();
+    run(250);
+    hostLevel[ESTOP] = HIGH;
+    i2c(55, 0); // ignored while the e-stop is latched
+    CHECK(target[0] == 0 && !heating(PWM1));
+    Wire.hostWrite("C");
+    run(250);
+    CHECK(target[0] == 0 && !heating(PWM1));
+
     // Two commands at once are both taken, one per pass.
     Serial.in = "1,45,0\n2,35,0\n";
     run(1);
@@ -106,6 +133,8 @@ int main()
     run(1);
     Serial.out.clear();
     Serial.in = "0,95,0\n" + std::string(56, '\n');
+    const float pending[2] = {90, 0}; // an I2C target that no tick has taken yet
+    Wire.hostWrite(std::string((const char *)pending, 8));
     run(1);
     CHECK(hostLevel[EN] == LOW && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
     CHECK(target[0] == 0 && target[1] == 0 && setpoint[0] == 0 && setpoint[1] == 0);

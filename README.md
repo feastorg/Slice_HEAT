@@ -139,7 +139,9 @@ for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
 the target). A line that is malformed or out of range answers `ERR` and changes
 nothing; a good one has no reply. The sketch prints
 setpoint, temperature and duty for both channels once a second. Its I2C address is
-6, the slice's default in `slice.yaml`.
+6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
+ramp, sets both channels. It has the same limits; a target outside them is ignored,
+and `ERR: I2C target refused` is printed on serial.
 
 A heater goes off on the first bad reading of its thermocouple, and heats again
 only after four good ones in a row, one second. A bad reading is any fault the
