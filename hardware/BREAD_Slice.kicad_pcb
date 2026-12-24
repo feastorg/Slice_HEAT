@@ -20748,8 +20748,8 @@
 		(layer "Edge.Cuts")
 		(uuid "4260f0a8-ef1b-41f3-bf98-9e2ac46a984a")
 	)
-	(gr_text "J4 HEATER 1, J5 HEATER 2\nJ6 12V IN\nEACH: + TOP, - BOTTOM"
-		(at 164 45.3 0)
+	(gr_text "FROM THE TOP:\nJ4 HEATER 1, J5 HEATER 2\nJ6 12V IN\nEACH: + TOP, - BOTTOM"
+		(at 164 45.75 0)
 		(layer "F.SilkS")
 		(uuid "56fe3841-b024-53c5-95d5-f282a7fb97b1")
 		(effects

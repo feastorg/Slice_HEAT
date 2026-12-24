@@ -16,8 +16,8 @@ output.
 
 J4-J6 and J3 sit on the right-hand edge, top to bottom, and wires enter
 from that edge. Each position of J3 is marked beside it. The bodies of J4-J6
-cover their own names once fitted, so the front also has a legend at the top
-and marks to the left of them: on each, the upper terminal is + and the lower
+cover their own names once fitted, so the front also has a legend at the top,
+which names them from the top down, and marks to the left of them: on each, the upper terminal is + and the lower
 one is -. The back names all six. The bus socket on this board is J2.
 
 | Ref | Label on the board | What it carries |
