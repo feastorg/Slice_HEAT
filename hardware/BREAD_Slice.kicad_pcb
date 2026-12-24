@@ -17903,7 +17903,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22u 16V X5R"
+		(property "Value" "22u 25V X5R"
 			(at 0 -1.85 0)
 			(layer "B.Fab")
 			(uuid "f0c236e3-cfe1-4af4-8050-4c664287d5b0")
@@ -18315,7 +18315,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22u 16V X5R"
+		(property "Value" "22u 25V X5R"
 			(at 0 -1.85 0)
 			(layer "B.Fab")
 			(uuid "15d37c7c-2d6b-4eb7-a630-72088728eb74")
@@ -19929,10 +19929,10 @@
 			(justify bottom mirror)
 		)
 	)
-	(gr_text "5V I2C \nConnector"
+	(gr_text "5V BUS,\nNOT QWIIC"
 		(at 150.198 131.8 0)
 		(layer "B.SilkS")
-		(uuid "798f7164-8fde-48a0-b760-450a5bdaf8cf")
+		(uuid "64cce281-16c9-5db2-b8f9-3fd7deff41be")
 		(effects
 			(font
 				(size 1 1)
@@ -19941,6 +19941,7 @@
 			(justify bottom mirror)
 		)
 	)
+
 	(gr_text "HTR1+"
 		(at 184.62 54.7 0)
 		(layer "B.SilkS")
