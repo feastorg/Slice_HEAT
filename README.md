@@ -157,18 +157,59 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > only, and an I2C write sets both channels), a command watchdog, and the
 > port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
 
-Build `firmware/HEAT.ino` for an Arduino Nano (`arduino:avr:nano`). Over
-serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
-for both; ramp 0 steps straight to the target). The sketch prints
-setpoint, temperature and duty for both channels once a second. It drops
-HTR_EN and both PWMs on a thermocouple fault or above 100 C; that fault
-holds until the next command. Its I2C address is 6, the slice's default
-in `slice.yaml`.
+> **What the sketch does not guard against.** A thermocouple that has fallen off the
+> heater, or one stuck at a believable temperature: the heater then runs at full
+> power for as long as the target is above that reading. And there is no command
+> timeout: a target stays until a new command, a stop, a fault or a reset. Give
+> every heater its own thermal cutoff.
 
-The E-stop latches. E_STOP low (polled every 250 ms, and caught between
-polls by a falling edge on D2/INT0) turns both heaters off and sets both
-targets to 0, and the sketch ignores commands while latched. Releasing
+Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
+tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
+for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
+the target). A line that is malformed or out of range answers `ERR` and changes
+nothing; a good one has no reply. The sketch prints
+setpoint, temperature and duty for both channels once a second. Its I2C address is
+6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
+ramp, sets both channels. It has the same limits; a target outside them is ignored,
+and `ERR: I2C target refused` is printed on serial.
+The last command counts, whether it came over I2C or serial: an I2C target or the byte
+0x43 replaces the serial lines begun before it that still wait, and each answers
+`ERR: STALE, send it again`. After an E-stop, leave a pause between the 0x43 and a
+target: one that arrives before the sketch has acted on the 0x43, at most one loop
+pass or about 8 ms, is dropped with no message.
+
+A heater goes off on the first bad reading of its thermocouple, and heats again
+only after four good ones in a row, one second. A bad reading is any fault the
+MAX31855K reports (open, shorted to GND or VCC), a frame that is no reading at all,
+as from a converter that is dead or has no supply, and a temperature below -40 °C or
+above 1350 °C, as from a reversed thermocouple on a hot heater; it prints as `nan`. Three in
+a row on either channel, or a temperature above 100 C, are a fault: the sketch drops
+HTR_EN and both PWMs until the next command, and sets both targets to 0, so a command
+for one channel does not restart the other. That goes for a channel you do not use
+too, so both need a thermocouple.
+
+Leave a pause between commands, otherwise bytes are lost: the receive buffer
+holds 63. When it has been full, the sketch turns both heaters off, sets both
+targets to 0, prints `ERR: OVERRUN, heaters off`, and drops everything it receives
+until the line has been idle for 100 ms. It does that because the lost bytes may
+have been a target of 0, and what is left can join up into a target that was never
+sent. A new command heats again.
+
+Watchdog: a 250 ms hardware watchdog resets the Nano if the loop hangs. HTR_EN and
+the PWMs then float, which turns both heaters off, and the sketch starts with both
+targets at 0. It prints `HEAT ready.` and what reset the Nano, for example
+`Reset: watchdog.`; optiboot hides that from the sketch, and it then usually says
+`unknown`. A reset also ends the E-stop latch, but heating needs a new target.
+Recovery works with the "New Bootloader" (optiboot) and with no bootloader. With the
+old one (ATmegaBOOT) the Nano may keep resetting before it reaches the sketch, until
+its power is cycled: I read that in the bootloader's source and have not tested it.
+
+The E-stop latches. E_STOP low (read on every loop pass, and caught between
+passes by a falling edge on D2/INT0) turns both heaters off and sets both
+targets to 0, and the sketch ignores commands while latched, over I2C too. Releasing
 the E-stop does not restart anything: clear the latch with `C` on serial
 or the single byte 0x43 over I2C (it clears only with E_STOP high), or
-reset the Nano, then send a new target. The hardware cut through the
+reset the Nano, then send a new target. A line begun before a stop or a fault,
+or during a stop, does not count afterwards: it answers `ERR: STALE, send it again`.
+The hardware cut through the
 high-side P-FETs works without the sketch.
