@@ -31,6 +31,8 @@
 //
 // Commands
 //   serial: "<ch>,<target C>,<ramp C/min>\n" (ch 1 or 2, 0 = both);
+//   "OFF\n" turns both heaters off at once and "OFF <ch>\n" one, also when
+//   the line is stale. It clears no latch.
 //   "C\n" clears the E-stop latch. Anything else is refused with ERR and
 //   changes nothing. A full receive buffer turns the heaters off
 //   (pollOverrun).
@@ -181,6 +183,26 @@ void stopHeating() {
   }
 }
 
+// An I2C target that waits is taken.
+void takeI2c() {
+  if (!i2cNew) return;
+  noInterrupts();
+  float t = i2cTarget, r = i2cRamp;
+  i2cNew = false;
+  interrupts();
+  markOlder();
+  command(0, t, r);
+}
+
+// One heater off at once. The I2C target sets both, so it goes first.
+void channelOff(uint8_t c) {
+  takeI2c();
+  timing[c] = false;
+  target[c] = setpoint[c] = 0;
+  duty[c] = integ[c] = 0;
+  analogWrite(PIN_PWM[c], 0);
+}
+
 void estopISR() {
   estop = true;
   estopNew = true;
@@ -291,9 +313,23 @@ char *nextField(char *&rest) {
   return f;
 }
 
-void handleLine(char *s) {
+// Of the stale lines only an OFF counts.
+void handleLine(char *s, bool stale) {
   char *rest = s;
   char *f = nextField(rest);
+  long ch;
+  if (!rest && !strcmp(f, "OFF")) {
+    stopHeating();
+    return;
+  }
+  if (!rest && !strncmp(f, "OFF ", 4) && bsc::parseLong(f + 4, 1, 2, &ch)) {
+    channelOff(ch - 1);
+    return;
+  }
+  if (stale) {
+    Serial.println(F("ERR: STALE, send it again"));
+    return;
+  }
   if (!rest) {
     if (!*f) return;
     if (!strcmp(f, "C")) {
@@ -301,14 +337,13 @@ void handleLine(char *s) {
       return;
     }
   }
-  long ch;
   float t, r;
   char *ft = nextField(rest), *fr = nextField(rest);
   if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTEMP, &t) &&
       bsc::parseFloat(fr, 0, MAXRAMP, &r))
     command(ch, t, r);
   else
-    Serial.println(F("ERR: want <ch 0-2>,<target C, up to 100>,<ramp C/min> or C"));
+    Serial.println(F("ERR: want <ch 0-2>,<target C, up to 100>,<ramp C/min> or OFF, OFF <ch 1-2>, C"));
 }
 
 // A full receive buffer may have lost bytes, and what is left can join up into
@@ -357,9 +392,8 @@ void pollSerial() {
     if (fits) line[lineLen] = '\0';
     lineLen = 0;
     rxStale = false;
-    if (stale) Serial.println(F("ERR: STALE, send it again"));
-    else if (fits) handleLine(line);
-    else Serial.println(F("ERR: line too long"));
+    if (fits) handleLine(line, stale);
+    else Serial.println(stale ? F("ERR: STALE, send it again") : F("ERR: line too long"));
     return;
   }
 }
@@ -418,14 +452,7 @@ void loop() {
     markOlder();
     clearEstop();
   }
-  if (i2cNew) {
-    noInterrupts();
-    float t = i2cTarget, r = i2cRamp;
-    i2cNew = false;
-    interrupts();
-    markOlder();
-    command(0, t, r);
-  }
+  takeI2c();
   if (i2cRefused) {
     i2cRefused = false;
     Serial.println(F("ERR: I2C target refused"));
