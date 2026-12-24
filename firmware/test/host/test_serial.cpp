@@ -224,7 +224,19 @@ int main()
             run(500);
             CHECK(!estop && target[0] == 35);
         }
-        // An I2C target that is refused leaves the serial line before it alone.
+        // An I2C target that is refused does not replace a good one that waits for
+        // the next pass.
+        send("0,90,0");
+        Serial.out.clear();
+        i2cNow(0);
+        i2cNow(NAN);
+        run(500);
+        CHECK(offNow() && printed("ERR: I2C target refused\r\n"));
+        i2cNow(150);
+        i2cNow(30);
+        run(500);
+        CHECK(target[0] == 30 && target[1] == 30);
+        // It leaves the serial line before it alone too.
         Serial.in = "0,55,0\n";
         i2cNow(NAN);
         run(500);

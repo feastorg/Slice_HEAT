@@ -88,6 +88,7 @@ volatile bool estop = false;  // latched by E_STOP low; cleared by clearEstop() 
 volatile bool estopNew = false;  // a stop that pollEstop() has yet to act on
 
 volatile bool i2cNew = false;
+volatile bool i2cRefused = false;  // to be reported on serial
 volatile bool i2cClear = false;
 volatile float i2cTarget, i2cRamp;
 
@@ -258,6 +259,11 @@ void receiveEvent(int n) {
     i2cMark = rxRead + Serial.available();
   }
   if (n >= 8 && !estop) {
+    // Refused here, so that it cannot replace a good one still waiting.
+    if (!inRange(a.number, b.number)) {
+      i2cRefused = true;
+      return;
+    }
     i2cTarget = a.number;
     i2cRamp = b.number;
     i2cNew = true;
@@ -414,10 +420,12 @@ void loop() {
     float t = i2cTarget, r = i2cRamp;
     i2cNew = false;
     interrupts();
-    if (inRange(t, r)) {
-      markOlder();
-      command(0, t, r);
-    } else Serial.println(F("ERR: I2C target refused"));
+    markOlder();
+    command(0, t, r);
+  }
+  if (i2cRefused) {
+    i2cRefused = false;
+    Serial.println(F("ERR: I2C target refused"));
   }
   if (!rxOverrun) pollSerial();
 
