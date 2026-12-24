@@ -79,5 +79,18 @@ int main()
     run(5000);
     CHECK(bsc_host_led_writes == writes);
 
+    // An I2C read gives channel 1's temperature and setpoint, from a copy that is
+    // made with interrupts off.
+    chip[0] = celsius(41.25f);
+    send("1,45,0");
+    run(251);
+    float f[2];
+    const std::string got = Wire.hostRead();
+    CHECK(got.size() == 8);
+    memcpy(f, got.data(), 8);
+    CHECK(f[0] == 41.25f && f[1] == 45);
+    const int off = hostNoInterrupts;
+    run(1);
+    CHECK(hostNoInterrupts == off + 1);
     return checkReport("test_enable");
 }

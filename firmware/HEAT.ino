@@ -84,6 +84,7 @@ float target[2] = {0, 0};
 float ramp[2] = {0, 0};   // C per minute, 0 = step
 float integ[2] = {0, 0};
 uint8_t duty[2] = {0, 0};
+volatile float shown[2] = {NAN, 0};  // channel 1's temperature and setpoint for I2C
 uint8_t badReads[2] = {0, 0};
 uint8_t goodReads[2] = {0, 0};
 const uint8_t GOOD_READS = 4;  // one second
@@ -300,8 +301,8 @@ void receiveEvent(int n) {
 
 void requestEvent() {
   FloatBytes a, b;
-  a.number = temp[0];
-  b.number = setpoint[0];
+  a.number = shown[0];
+  b.number = shown[1];
   Wire.write(a.bytes, 4);
   Wire.write(b.bytes, 4);
 }
@@ -465,6 +466,10 @@ void loop() {
   }
   if (!rxOverrun) pollSerial();
   statusLed.set(bsc::StatusLed::stateFor(digitalRead(PIN_ESTOP) == LOW, estop || fault));
+  noInterrupts();  // an I2C read can come at any time
+  shown[0] = temp[0];
+  shown[1] = setpoint[0];
+  interrupts();
 
   static unsigned long last = 0;
   if (millis() - last < 250) return;
