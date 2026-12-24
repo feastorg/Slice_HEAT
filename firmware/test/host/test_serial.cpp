@@ -146,6 +146,101 @@ int main()
         run(phase % 100 + 3);
     }
 
+    // Both in the same pass, or behind other lines: the newer one counts, and what
+    // came before an I2C target or clear is refused.
+    const auto i2cNow = [](float t) {
+        const float f[2] = {t, 0};
+        Wire.hostWrite(std::string((const char *)f, 8));
+    };
+    const std::string on = "0,90,0\n", off = "0,0,0\n";
+    const auto offNow = [] { return target[0] == 0 && target[1] == 0 && !heating(PWM1) && !heating(PWM2); };
+    for (int phase = 0; phase < 250; phase += 25)
+    {
+        run(phase);
+        Serial.out.clear();
+        Serial.in = on; // serial, then I2C
+        i2cNow(0);
+        run(500);
+        CHECK(offNow() && printed("ERR: STALE, send it again\r\n"));
+        Serial.in = "1,90,0\n2,90,0\n1,80,0\n0,70,0\n";
+        i2cNow(0);
+        run(500);
+        CHECK(offNow());
+        i2cNow(90); // I2C, then serial
+        Serial.in = off;
+        run(500);
+        CHECK(offNow());
+        Serial.in = "1,30,0\n2,30,0\n1,40,0\n";
+        i2cNow(90);
+        Serial.in += off;
+        run(500);
+        CHECK(offNow());
+        // A line that I2C splits is older than it, read or not.
+        Serial.in = "0,9";
+        run(phase % 50 ? 1 : 0);
+        i2cNow(0);
+        Serial.in += "0,0\n";
+        run(500);
+        CHECK(offNow());
+        // One begun after it is not.
+        i2cNow(0);
+        Serial.in = "0,50,0\n";
+        run(500);
+        CHECK(target[0] == 50 && heating(PWM1));
+
+        // The clear of the latch: a target from before it does not count, by either
+        // way and before either clear. One after it does.
+        for (int clear = 0; clear < 2; clear++)
+        {
+            const auto stop = [] {
+                hostIsr();
+                run(2);
+            };
+            const auto clearNow = [&] {
+                if (clear)
+                    Wire.hostWrite("C");
+                else
+                    Serial.in += "C\n";
+            };
+            stop();
+            Serial.in = on + on;
+            clearNow();
+            run(500);
+            CHECK(!estop && offNow());
+            stop();
+            i2cNow(90);
+            clearNow();
+            run(500);
+            CHECK(!estop && offNow());
+            stop();
+            clearNow();
+            Serial.in += "0,45,0\n";
+            run(500);
+            CHECK(!estop && target[0] == 45);
+            stop();
+            clearNow();
+            run(2);
+            i2cNow(35);
+            run(500);
+            CHECK(!estop && target[0] == 35);
+        }
+        // An I2C target that is refused leaves the serial line before it alone.
+        Serial.in = "0,55,0\n";
+        i2cNow(NAN);
+        run(500);
+        CHECK(target[0] == 55);
+    }
+    // What an overrun dropped is not counted against the lines after it.
+    Serial.in = std::string(63, 'x');
+    run(1);
+    Serial.in = "yyy";
+    i2cNow(40);
+    run(150);
+    CHECK(target[0] == 40);
+    send("0,42,0");
+    CHECK(target[0] == 42);
+    send("0,0,0");
+
     // Two commands at once are both taken, one per pass.
     Serial.in = "1,45,0\n2,35,0\n";
     run(1);

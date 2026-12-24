@@ -85,6 +85,9 @@ uint8_t lineLen = 0;      // stops at sizeof line, which marks a line too long
 bool rxOverrun = false;   // dropping input until the line is idle
 uint8_t rxOld = 0;        // unread bytes from before the last markStale()
 bool rxStale = false;     // the line in hand has a byte from before it
+volatile uint8_t rxRead = 0;  // bytes read so far, modulo 256
+uint8_t lineStart = 0;        // rxRead at the first byte of the line in hand
+volatile uint8_t i2cMark;     // rxRead behind the last byte from before the I2C command
 
 // MAX31855: 32 bits, MSB first. NAN for anything but a good reading.
 float readTC(uint8_t cs) {
@@ -134,6 +137,21 @@ bool inRange(float t, float r) {
 void markStale() {
   rxOld = Serial.available();
   rxStale = lineLen > 0;
+}
+
+// The same for the lines begun before an I2C target or clear came, which can be a
+// pass ago. The target sets both channels, so it replaces what they ask for, and
+// what was sent before a clear was sent to a latched sketch.
+void markOlder() {
+  const int8_t unread = i2cMark - rxRead;
+  if (unread > (int8_t)rxOld) rxOld = unread;
+  if (lineLen > 0 && (int8_t)(i2cMark - lineStart) > 0) rxStale = true;
+}
+
+uint8_t readRx() {
+  const uint8_t c = Serial.read();
+  rxRead++;
+  return c;
 }
 
 // Heaters off, and nothing asked for before now heats again.
@@ -189,11 +207,15 @@ void receiveEvent(int n) {
     if (i < 4) a.bytes[i] = v;
     else if (i < 8) b.bytes[i - 4] = v;
   }
-  if (n == 1 && a.bytes[0] == 'C' && digitalRead(PIN_ESTOP) == HIGH) i2cClear = true;
+  if (n == 1 && a.bytes[0] == 'C' && digitalRead(PIN_ESTOP) == HIGH) {
+    i2cClear = true;
+    i2cMark = rxRead + Serial.available();
+  }
   if (n >= 8 && !estop) {
     i2cTarget = a.number;
     i2cRamp = b.number;
     i2cNew = true;
+    i2cMark = rxRead + Serial.available();
   }
 }
 
@@ -255,7 +277,7 @@ void pollOverrun() {
     lastRx = millis();
   }
   while (Serial.available()) {
-    Serial.read();
+    readRx();
     lastRx = millis();
   }
   if (millis() - lastRx >= RX_IDLE_MS) rxOverrun = false;
@@ -264,7 +286,8 @@ void pollOverrun() {
 // At most one line per loop pass.
 void pollSerial() {
   while (Serial.available()) {
-    const char c = Serial.read();
+    if (!lineLen) lineStart = rxRead;
+    const char c = readRx();
     if (rxOld) {
       rxOld--;
       rxStale = true;
@@ -325,7 +348,7 @@ void setup() {
   Serial.print(resetCause(resetFlags));
   Serial.println(F(". Heaters off, targets 0"));
   // a hang leaves the heaters at their last duty; the longest loop pass is
-  // 5.6 ms in simulation
+  // 8.1 ms in simulation, with several malformed lines
   wdt_enable(WDTO_250MS);
 }
 
@@ -337,6 +360,7 @@ void loop() {
   // undo a serial command that came after it.
   if (i2cClear) {
     i2cClear = false;
+    markOlder();
     clearEstop();
   }
   if (i2cNew) {
@@ -344,8 +368,10 @@ void loop() {
     float t = i2cTarget, r = i2cRamp;
     i2cNew = false;
     interrupts();
-    if (inRange(t, r)) command(0, t, r);
-    else Serial.println(F("ERR: I2C target refused"));
+    if (inRange(t, r)) {
+      markOlder();
+      command(0, t, r);
+    } else Serial.println(F("ERR: I2C target refused"));
   }
   if (!rxOverrun) pollSerial();
 
