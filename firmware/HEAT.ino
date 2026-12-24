@@ -83,6 +83,8 @@ const unsigned long RX_IDLE_MS = 100;
 char line[40];
 uint8_t lineLen = 0;      // stops at sizeof line, which marks a line too long
 bool rxOverrun = false;   // dropping input until the line is idle
+uint8_t rxOld = 0;        // unread bytes from before the last markStale()
+bool rxStale = false;     // the line in hand has a byte from before it
 
 // MAX31855: 32 bits, MSB first. NAN for anything but a good reading.
 float readTC(uint8_t cs) {
@@ -127,6 +129,13 @@ bool inRange(float t, float r) {
   return t >= -MAXTEMP && t <= MAXTEMP && r >= 0 && r <= MAXRAMP;
 }
 
+// Refuses every line begun before now, in hand or still unread: one that began
+// before a stop or a fault, or during a stop, must not clear it or heat after it.
+void markStale() {
+  rxOld = Serial.available();
+  rxStale = lineLen > 0;
+}
+
 // Heaters off, and nothing asked for before now heats again.
 void stopHeating() {
   i2cNew = false;
@@ -154,15 +163,23 @@ void clearEstop() {
 // On every pass, so that a stop of any length turns the heaters off at once and
 // drops the targets.
 void pollEstop() {
-  if (digitalRead(PIN_ESTOP) == LOW && !estop) estopISR();
+  static bool wasLow = false;
+  const bool low = digitalRead(PIN_ESTOP) == LOW;
+  if (low && !estop) estopISR();
+  if (wasLow && !low) markStale();
+  wasLow = low;
   if (!estopNew) return;
   estopNew = false;
   stopHeating();
+  markStale();
 }
 
 // Latches a thermocouple or over-temperature fault until the next command.
 void setFault() {
-  if (!fault) stopHeating();
+  if (!fault) {
+    stopHeating();
+    markStale();
+  }
   fault = true;
 }
 
@@ -232,6 +249,8 @@ void pollOverrun() {
     if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1) return;
     rxOverrun = true;
     lineLen = 0;
+    rxOld = 0;
+    rxStale = false;
     stopHeating();
     Serial.println(F("ERR: OVERRUN, heaters off"));
     lastRx = millis();
@@ -247,15 +266,22 @@ void pollOverrun() {
 void pollSerial() {
   while (Serial.available()) {
     const char c = Serial.read();
+    if (rxOld) {
+      rxOld--;
+      rxStale = true;
+    }
     if (c == '\r') continue;
+    if (c == '\0') lineLen = sizeof line;  // it would end the line early
     if (c != '\n') {
       if (lineLen < sizeof line) line[lineLen++] = c;
       continue;
     }
-    const bool fits = lineLen < sizeof line;
+    const bool fits = lineLen < sizeof line, stale = rxStale && lineLen;
     if (fits) line[lineLen] = '\0';
     lineLen = 0;
-    if (fits) handleLine(line);
+    rxStale = false;
+    if (stale) Serial.println(F("ERR: STALE, send it again"));
+    else if (fits) handleLine(line);
     else Serial.println(F("ERR: line too long"));
     return;
   }

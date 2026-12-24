@@ -174,5 +174,7 @@ passes by a falling edge on D2/INT0) turns both heaters off and sets both
 targets to 0, and the sketch ignores commands while latched, over I2C too. Releasing
 the E-stop does not restart anything: clear the latch with `C` on serial
 or the single byte 0x43 over I2C (it clears only with E_STOP high), or
-reset the Nano, then send a new target. The hardware cut through the
+reset the Nano, then send a new target. A line begun before a stop or a fault,
+or during a stop, does not count afterwards: it answers `ERR: STALE, send it again`.
+The hardware cut through the
 high-side P-FETs works without the sketch.

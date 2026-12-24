@@ -207,5 +207,53 @@ int main()
     send("C\n");
     ticks(6);
     CHECK(!estop && target[0] == 0 && !heating(PWM1));
+
+    // A line begun before a stop or a fault, or during a stop, neither clears the
+    // latch nor heats, whether it has been read or not. One begun after it does.
+    struct { const char *before, *during, *after; } split[] = {{"C", "", "\n"}, {"", "C", "\n"}, {"", "C\n", ""}};
+    for (const auto &l : split)
+    {
+        Serial.in = l.before;
+        pass(1);
+        hostLevel[2] = LOW;
+        pass(50);
+        Serial.in = l.during;
+        if (!*l.after)
+            hostLevel[2] = HIGH; // unread when the stop ends
+        pass(1);
+        hostLevel[2] = HIGH;
+        pass(1);
+        Serial.out.clear();
+        send(l.after);
+        CHECK(estop);
+        send("C\n");
+        CHECK(!estop);
+    }
+    Serial.in = "C\n";
+    hostIsr(); // a stop just before the pass that would have read the line
+    Serial.out.clear();
+    pass(1);
+    CHECK(estop && Serial.out == "ERR: STALE, send it again\r\n");
+    send("C\n");
+    for (float bad : {100.25f, -100.0f}) // too hot, no reading
+    {
+        send("0,80,0\n");
+        ticks(5);
+        CHECK(heating(PWM1));
+        send("0,8");
+        chip[1] = celsius(bad);
+        ticks(4);
+        CHECK(fault);
+        chip[1] = celsius(20);
+        ticks(5);
+        Serial.out.clear();
+        send("0,0\n");
+        CHECK(Serial.out == "ERR: STALE, send it again\r\n");
+        ticks(2);
+        CHECK(fault && !heating(PWM1));
+        send("0,80,0\n");
+        ticks(2);
+        CHECK(!fault && heating(PWM1));
+    }
     return checkReport("test_thermocouple");
 }

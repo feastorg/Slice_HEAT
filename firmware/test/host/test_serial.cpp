@@ -67,6 +67,8 @@ int main()
                             "1,nan,0", "1,,0", "1,100.5,0", "1,550,0", "1,30,-1", "1,30,x", "1 30 0", "Cx", "1,3 0,0"})
         CHECK(send(bad).substr(0, 4) == "ERR:");
     CHECK(send("1," + std::string(40, '0') + "30,0") == "ERR: line too long\r\n");
+    // Nor does a zero byte end a line early.
+    CHECK(send(std::string("1,60,0\0,0", 9)) == "ERR: line too long\r\n");
     CHECK(target[0] == 40.5f && ramp[0] == 10);
 
     // The e-stop latch: commands are ignored until C with the line high.
