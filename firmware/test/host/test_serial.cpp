@@ -253,6 +253,112 @@ int main()
     CHECK(target[0] == 42);
     send("0,0,0");
 
+    // An OFF turns the heaters off in the same pass, not at the next reading.
+    send("0,60,0");
+    run(300);
+    CHECK(heating(PWM1) && heating(PWM2));
+    CHECK(send("OFF 1").empty());
+    CHECK(!heating(PWM1) && hostPwm[PWM2] > 0 && target[0] == 0 && target[1] == 60);
+    run(500);
+    CHECK(!heating(PWM1) && heating(PWM2));
+    CHECK(send(" OFF 2 \r").empty() && hostPwm[PWM2] == 0 && target[1] == 0);
+    send("0,60,0");
+    run(300);
+    CHECK(send("OFF").empty());
+    CHECK(offNow() && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
+    for (const char *bad : {"OFF 0", "OFF 3", "OFF1", "OFF 1 2", "OFF x", "OFF,1", "OFFC", "off", "OFF 0,60,0"})
+    {
+        send("0,60,0");
+        CHECK(send(bad).substr(0, 4) == "ERR:" && target[0] == 60 && target[1] == 60);
+    }
+    // It counts however old it is, also behind a newer I2C target, while the
+    // heaters are on. No other old line does, a target of 0 included.
+    struct { const char *before, *after; float t0, t1; } offs[] = {
+        {"OF", "F\n", 0, 0}, {"", "OFF\n", 0, 0}, {"OFF ", "1\n", 0, 60}, {"OFF 2", "\n", 60, 0},
+        {"0,0", ",0\n", 60, 60}, {"1,0,0", "\n", 60, 60}, {"OFF ", "3\n", 60, 60}, {"OFF", " C\n", 60, 60},
+        {"OFF", "0,60,0\n", 60, 60}, {"OFF                                      ", "\n", 60, 60}};
+    for (const auto &l : offs)
+    {
+        Serial.out.clear();
+        Serial.in = l.before;
+        run(1);
+        if (!*l.before)
+            Serial.in = "O"; // unread when the target comes
+        i2cNow(60);
+        Serial.in += *l.before ? l.after : "FF\n";
+        run(500);
+        CHECK(target[0] == l.t0 && target[1] == l.t1);
+        CHECK(heating(PWM1) == (l.t0 > 0) && heating(PWM2) == (l.t1 > 0));
+        CHECK(printed("ERR: STALE, send it again\r\n") == (l.t0 && l.t1));
+    }
+    // The target comes after its turn in the pass, and the OFF is read first.
+    for (const char *l : {"OFF\n", "OFF 1\n"})
+    {
+        i2cNow(60);
+        Serial.in = l;
+        pollSerial();
+        run(500);
+        CHECK(target[0] == 0 && !heating(PWM1));
+        CHECK(target[1] == (l[3] == ' ' ? 60 : 0));
+    }
+    // It clears neither a fault nor the e-stop latch, old or new.
+    for (const char *half : {"OFF", "OFF 1"})
+    {
+        send("0,60,0");
+        CHECK(!fault);
+        Serial.in = half;
+        run(1);
+        chip[0] = 0;
+        run(1000);
+        CHECK(fault);
+        chip[0] = celsius(20);
+        run(2000);
+        CHECK(send("").find("ERR") == std::string::npos && fault);
+        send(half);
+        CHECK(fault);
+        send("0,0,0");
+        CHECK(!fault);
+        Serial.in = half;
+        run(1);
+        hostLevel[ESTOP] = LOW;
+        run(5);
+        hostLevel[ESTOP] = HIGH;
+        run(5);
+        CHECK(send("").empty() && estop);
+        send(half);
+        CHECK(estop && offNow());
+        send("C");
+        CHECK(!estop);
+    }
+    // No old C clears it.
+    Serial.in = "C";
+    run(1);
+    hostLevel[ESTOP] = LOW;
+    run(5);
+    hostLevel[ESTOP] = HIGH;
+    run(5);
+    CHECK(send("") == "ERR: STALE, send it again\r\n" && estop);
+    send("C");
+    CHECK(!estop);
+
+    // A stop that ends while bytes are still being dropped does not make the
+    // first line after them an old one.
+    Serial.in = std::string(63, 'x');
+    hostLevel[ESTOP] = LOW;
+    run(20);
+    for (int i = 0; i < 40; i++)
+    {
+        Serial.in += "0,90,0\n";
+        if (i == 20)
+            hostLevel[ESTOP] = HIGH;
+        run(1);
+    }
+    run(150);
+    CHECK(send("C").empty() && !estop);
+    send("0,42,0");
+    CHECK(target[0] == 42);
+    send("0,0,0");
+
     // Two commands at once are both taken, one per pass.
     Serial.in = "1,45,0\n2,35,0\n";
     run(1);

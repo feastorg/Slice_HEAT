@@ -175,7 +175,8 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
 tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
 for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
-the target). A line that is malformed or out of range answers `ERR` and changes
+the target). `OFF` turns both heaters off at once, `OFF 1` or `OFF 2` one of them, and
+sets the target to 0; it clears no fault and no E-stop latch. A line that is malformed or out of range answers `ERR` and changes
 nothing; a good one has no reply. The sketch prints
 setpoint, temperature and duty for both channels once a second. Its I2C address is
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
@@ -183,14 +184,19 @@ ramp, sets both channels. It has the same limits; a target outside them is ignor
 and `ERR: I2C target refused` is printed on serial.
 The last command counts, whether it came over I2C or serial: an I2C target or the byte
 0x43 replaces the serial lines begun before it that still wait, and each answers
-`ERR: STALE, send it again`. After an E-stop, leave a pause between the 0x43 and a
+`ERR: STALE, send it again`. Only an `OFF` always counts, however old it is; a target
+of 0 does not. I2C has no `OFF`: a target of 0 with ramp 0 turns both heaters off, but
+like any target it also clears a fault. After an E-stop, leave a pause between the 0x43 and a
 target: one that arrives before the sketch has acted on the 0x43, at most one loop
-pass or about 8 ms, is dropped with no message.
+pass or about 11 ms, is dropped with no message.
 
 A controller that keeps sending its target wins against a line typed by hand: it drops
 what has been typed so far. In simulation, with a target every 100 ms, 1 of 60 typed
 `0,0,0` got through, and 59 of 60 sent in one go. Even those last only until the
-controller's next target. So send whole lines, and to stop the heaters while a controller is running, use the
+controller's next target. An `OFF` gets through, but lasts no longer. The exception is
+input dropped after `ERR: OVERRUN`: an `OFF` sent before the line has been idle for
+100 ms is dropped too, while an I2C target is still taken, so wait 100 ms and send `OFF`
+again. So send whole lines, and to stop the heaters while a controller is running, use the
 E-stop.
 
 A heater goes off on the first bad reading of its thermocouple, and heats again
@@ -266,6 +272,7 @@ targets to 0, and the sketch ignores commands while latched, over I2C too. Relea
 the E-stop does not restart anything: clear the latch with `C` on serial
 or the single byte 0x43 over I2C (it clears only with E_STOP high), or
 reset the Nano, then send a new target. A line begun before a stop or a fault,
-or during a stop, does not count afterwards: it answers `ERR: STALE, send it again`.
+or during a stop, does not count afterwards, except an `OFF`: it answers
+`ERR: STALE, send it again`.
 The hardware cut through the
 high-side P-FETs works without the sketch.
