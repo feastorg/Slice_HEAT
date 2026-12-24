@@ -96,7 +96,7 @@ requires of a G3 board.
 
 - Heater supply: 12 V only, on its own terminal block J6 (VHTR+ and
   VHTR- = PGND), not from the bus. Fit an external 8 A slow-blow fuse
-  in the + lead.
+  in the + lead, at the supply.
 - Up to 3.5 A per channel, 7 A for both together.
 - Resistive heaters: up to 3.5 A per channel. An inductive load (solenoid,
   fan, pump) relies on the on-board freewheel diodes D3/D4 alone, and they
@@ -139,6 +139,9 @@ requires of a G3 board.
   opens, and C18 (polarised) is reverse biased. There is no
   reverse-polarity protection on the board: check the polarity before
   connecting the supply.
+- **If the heater supply is also the Loaf's supply, or shares its negative,
+  swapped wires at J6 short it through the bus ground.** Nothing on this
+  board is in that path: only the fuse at the supply's + opens it.
 
 ### E-stop
 
