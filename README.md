@@ -276,3 +276,6 @@ or during a stop, does not count afterwards, except an `OFF`: it answers
 `ERR: STALE, send it again`.
 The hardware cut through the
 high-side P-FETs works without the sketch.
+
+The status LED is blue while the sketch starts, green while it runs, red while E_STOP is
+low, and amber while a fault or the E-stop latch holds the heaters off.

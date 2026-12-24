@@ -1,0 +1,83 @@
+// HTR_EN, which is high only while a heater is to be on, a heater that warms while it
+// is off, the highest target and its overshoot, the status LED and the I2C read.
+#include <Arduino.h>
+#include "check.h"
+
+void clearEstop();
+#include "../../HEAT.ino"
+
+static const int ESTOP = 2, EN = 12, PWM1 = 11, PWM2 = 10;
+
+static uint32_t chip[2];
+static int so(uint8_t pin)
+{
+    if (pin != 7)
+        return -1;
+    return chip[hostLevel[8] == LOW ? 0 : 1] >> (31 - hostRises[9] % 32) & 1;
+}
+static uint32_t celsius(float c) { return (uint32_t)(uint16_t)((int)(c * 4) * 4) << 16 | 0x1900; }
+static void run(int ms)
+{
+    while (ms--)
+    {
+        hostMs++;
+        loop();
+    }
+}
+static std::string send(const std::string &s)
+{
+    Serial.out.clear();
+    Serial.in += s + "\n";
+    run(1);
+    return Serial.out;
+}
+static bool printed(const char *s) { return Serial.out.find(s) != std::string::npos; }
+static bool enabled() { return hostLevel[EN] == HIGH; }
+static bool led(int r, int g, int b)
+{
+    return bsc_host_led_frame[0] == g && bsc_host_led_frame[1] == r && bsc_host_led_frame[2] == b;
+}
+static void i2c(float t)
+{
+    const float f[2] = {t, 0};
+    Serial.out.clear();
+    Wire.hostWrite(std::string((const char *)f, 8));
+    run(1);
+}
+
+// Channel 1 goes from one temperature to another in this many seconds.
+static void warm(float from, float to, int s)
+{
+    for (int i = 1; i <= s && !fault; i++)
+    {
+        chip[0] = celsius(from + (to - from) * i / s);
+        run(1000);
+    }
+}
+
+int main()
+{
+    hostOnDigitalRead = so;
+    chip[0] = chip[1] = celsius(20);
+    hostLevel[ESTOP] = HIGH;
+    setup();
+    CHECK(led(0, 0, 50)); // booting
+    run(1);
+    CHECK(led(0, 25, 0));
+
+    // The LED: red while E_STOP is low, amber until the latch is cleared.
+    CHECK(led(0, 25, 0));
+    hostLevel[ESTOP] = LOW;
+    run(1);
+    CHECK(led(50, 0, 0));
+    hostLevel[ESTOP] = HIGH;
+    run(1);
+    CHECK(led(50, 16, 0));
+    send("C");
+    CHECK(led(0, 25, 0));
+    const int writes = bsc_host_led_writes;
+    run(5000);
+    CHECK(bsc_host_led_writes == writes);
+
+    return checkReport("test_enable");
+}

@@ -9,6 +9,7 @@
 //   D10 PWM2   heater 2 low-side gate (Q4), analogWrite
 //   D12 HTR_EN high = high-side P-FETs may conduct (with ESTOP_BUF high)
 //   D2  ESTOP  input, buffered bus E_STOP: high = run, low = heaters off
+//   D5  LED    WS2812B status LED
 //   D9  CLK, D7 SO, D8 CS1 (thermocouple 1), D6 CS2 (thermocouple 2):
 //       MAX31855K pair, read by software SPI through the 3.3 V shifters
 //
@@ -43,6 +44,7 @@
 #include <avr/wdt.h>
 #include <Wire.h>
 #include <bsc_parse.h>
+#include <bsc_status_led.h>
 #include "max31855.h"
 
 #define I2C_ADR 6
@@ -122,6 +124,8 @@ float readTC(uint8_t cs) {
   digitalWrite(cs, HIGH);
   return max31855Celsius(d);
 }
+
+bsc::StatusLed statusLed;  // D1 on D5
 
 void allOff() {
   digitalWrite(PIN_HTR_EN, LOW);
@@ -416,6 +420,8 @@ void setup() {
   wdt_disable();
   pinMode(PIN_HTR_EN, OUTPUT);
   digitalWrite(PIN_HTR_EN, LOW);
+  statusLed.begin();
+  statusLed.set(bsc::StatusLed::Boot);
   for (uint8_t c = 0; c < 2; c++) {
     pinMode(PIN_PWM[c], OUTPUT);
     analogWrite(PIN_PWM[c], 0);
@@ -458,6 +464,7 @@ void loop() {
     Serial.println(F("ERR: I2C target refused"));
   }
   if (!rxOverrun) pollSerial();
+  statusLed.set(bsc::StatusLed::stateFor(digitalRead(PIN_ESTOP) == LOW, estop || fault));
 
   static unsigned long last = 0;
   if (millis() - last < 250) return;
