@@ -18,3 +18,8 @@ them on each change.
 - `test_serial.cpp`: the serial and I2C commands and a full receive buffer.
 
 There are no tests on a board yet.
+
+## First power-up
+
+1. With this Slice alone on the Loaf and nothing on its outputs: USB in, then switch the 12 V on, with
+   an oscilloscope on +5V. The peak stays under 5.5 V. This once: normally switch the Loaf on first.
