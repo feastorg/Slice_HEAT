@@ -343,7 +343,7 @@ void handleLine(char *s, bool stale) {
       bsc::parseFloat(fr, 0, MAXRAMP, &r))
     command(ch, t, r);
   else
-    Serial.println(F("ERR: want <ch 0-2>,<target C, up to 100>,<ramp C/min> or OFF, OFF <ch 1-2>, C"));
+    Serial.println(F("ERR: want <ch 0-2>,<C, max 100>,<C/min>, OFF, OFF <ch> or C"));
 }
 
 // A full receive buffer may have lost bytes, and what is left can join up into
@@ -437,7 +437,7 @@ void setup() {
   Serial.print(resetCause(resetFlags));
   Serial.println(F(". Heaters off, targets 0"));
   // a hang leaves the heaters at their last duty; the longest loop pass is
-  // 8.1 ms in simulation, with several malformed lines
+  // about 11 ms in simulation, with several malformed lines
   wdt_enable(WDTO_250MS);
 }
 

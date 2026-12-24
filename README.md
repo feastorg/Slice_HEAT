@@ -184,12 +184,15 @@ The last command counts, whether it came over I2C or serial: an I2C target or th
 of 0 does not. I2C has no `OFF`: a target of 0 with ramp 0 turns both heaters off, but
 like any target it also clears a fault. After an E-stop, leave a pause between the 0x43 and a
 target: one that arrives before the sketch has acted on the 0x43, at most one loop
-pass or about 8 ms, is dropped with no message.
+pass or about 11 ms, is dropped with no message.
 
 A controller that keeps sending its target wins against a line typed by hand: it drops
 what has been typed so far. In simulation, with a target every 100 ms, 1 of 60 typed
 `0,0,0` got through, and 59 of 60 sent in one go. Even those last only until the
-controller's next target. An `OFF` always gets through, but lasts no longer. So send whole lines, and to stop the heaters while a controller is running, use the
+controller's next target. An `OFF` gets through, but lasts no longer. The exception is
+input dropped after `ERR: OVERRUN`: an `OFF` sent before the line has been idle for
+100 ms is dropped too, while an I2C target is still taken, so wait 100 ms and send `OFF`
+again. So send whole lines, and to stop the heaters while a controller is running, use the
 E-stop.
 
 A heater goes off on the first bad reading of its thermocouple, and heats again
