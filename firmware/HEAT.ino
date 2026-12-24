@@ -333,13 +333,12 @@ void loop() {
   wdt_reset();
   pollEstop();
   pollOverrun();
-  if (!rxOverrun) pollSerial();
-
-  static unsigned long last = 0;
-  if (millis() - last < 250) return;
-  last += 250;
-  const float dt = 0.25;
-
+  // On every pass, as serial is: kept for the next reading, an I2C target would
+  // undo a serial command that came after it.
+  if (i2cClear) {
+    i2cClear = false;
+    clearEstop();
+  }
   if (i2cNew) {
     noInterrupts();
     float t = i2cTarget, r = i2cRamp;
@@ -348,10 +347,12 @@ void loop() {
     if (inRange(t, r)) command(0, t, r);
     else Serial.println(F("ERR: I2C target refused"));
   }
-  if (i2cClear) {
-    i2cClear = false;
-    clearEstop();
-  }
+  if (!rxOverrun) pollSerial();
+
+  static unsigned long last = 0;
+  if (millis() - last < 250) return;
+  last += 250;
+  const float dt = 0.25;
 
   for (uint8_t c = 0; c < 2; c++) {
     float v = readTC(PIN_CS[c]);

@@ -152,6 +152,9 @@ setpoint, temperature and duty for both channels once a second. Its I2C address 
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
 and `ERR: I2C target refused` is printed on serial.
+The last command counts, whether it came over I2C or serial. After an E-stop, leave a
+pause between the byte 0x43 and a target: one that arrives before the sketch has acted
+on the 0x43, at most one loop pass or about 6 ms, is dropped with no message.
 
 A heater goes off on the first bad reading of its thermocouple, and heats again
 only after four good ones in a row, one second. A bad reading is any fault the

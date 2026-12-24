@@ -113,6 +113,39 @@ int main()
     run(250);
     CHECK(target[0] == 0 && !heating(PWM1));
 
+    // The last command counts, whichever way it came and wherever it falls
+    // between two readings.
+    const auto target2 = [](float t) {
+        const float f[2] = {t, 0};
+        Wire.hostWrite(std::string((const char *)f, 8));
+        run(1);
+    };
+    for (int phase = 0; phase < 250; phase += 25)
+    {
+        target2(90);
+        send("0,0,0"); // I2C, then serial
+        run(500);
+        CHECK(target[0] == 0 && target[1] == 0 && !heating(PWM1) && !heating(PWM2));
+        send("0,90,0");
+        target2(0); // serial, then I2C
+        run(500);
+        CHECK(target[0] == 0 && target[1] == 0 && !heating(PWM1) && !heating(PWM2));
+        // The same for a clear of the e-stop latch, and what follows it.
+        hostIsr();
+        run(1);
+        Wire.hostWrite("C");
+        run(1);
+        send("1,60,0");
+        CHECK(!estop && target[0] == 60);
+        hostIsr();
+        run(1);
+        send("C");
+        target2(55);
+        CHECK(!estop && target[0] == 55);
+        send("0,0,0");
+        run(phase % 100 + 3);
+    }
+
     // Two commands at once are both taken, one per pass.
     Serial.in = "1,45,0\n2,35,0\n";
     run(1);
