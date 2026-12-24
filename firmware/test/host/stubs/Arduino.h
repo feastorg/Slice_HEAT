@@ -45,7 +45,13 @@ inline int digitalRead(uint8_t pin)
     const int v = hostOnDigitalRead ? hostOnDigitalRead(pin) : -1;
     return v < 0 ? hostLevel[pin] : v;
 }
-inline void digitalWrite(uint8_t pin, uint8_t v) { hostLevel[pin] = v; }
+inline long hostRises[22]; // rising edges written
+inline void digitalWrite(uint8_t pin, uint8_t v)
+{
+    if (v && !hostLevel[pin])
+        hostRises[pin]++;
+    hostLevel[pin] = v;
+}
 inline void analogWrite(uint8_t pin, int v) { hostPwm[pin] = v; }
 #define digitalPinToInterrupt(pin) (pin)
 inline void attachInterrupt(uint8_t, void (*isr)(), int) { hostIsr = isr; }

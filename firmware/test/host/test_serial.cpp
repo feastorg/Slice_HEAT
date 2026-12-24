@@ -14,14 +14,11 @@ static const int ESTOP = 2, EN = 12, PWM1 = 11, PWM2 = 10;
 static uint32_t chip[2];
 static int so(uint8_t pin)
 {
-    static int bit = 0;
     if (pin != 7)
         return -1;
     const int c = hostLevel[8] == LOW ? 0 : 1;
     CHECK((hostLevel[8] == LOW) != (hostLevel[6] == LOW));
-    const int v = chip[c] >> (31 - bit) & 1;
-    bit = (bit + 1) % 32;
-    return v;
+    return chip[c] >> (31 - hostRises[9] % 32) & 1; // the next bit after each clock
 }
 // A good frame, with the cold junction at 25 °C.
 static uint32_t celsius(float c) { return (uint32_t)(uint16_t)((int)(c * 4) * 4) << 16 | 0x1900; }

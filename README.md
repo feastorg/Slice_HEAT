@@ -149,7 +149,8 @@ MAX31855K reports (open, shorted to GND or VCC), a frame that is no reading at a
 as from a converter that is dead or has no supply, and a temperature below -40 °C or
 above 1350 °C, as from a reversed thermocouple on a hot heater; it prints as `nan`. Three in
 a row on either channel, or a temperature above 100 C, are a fault: the sketch drops
-HTR_EN and both PWMs until the next command. That goes for a channel you do not use
+HTR_EN and both PWMs until the next command, and sets both targets to 0, so a command
+for one channel does not restart the other. That goes for a channel you do not use
 too, so both need a thermocouple.
 
 Leave a pause between commands, otherwise bytes are lost: the receive buffer
@@ -168,9 +169,9 @@ Recovery works with the "New Bootloader" (optiboot) and with no bootloader. With
 old one (ATmegaBOOT) the Nano may keep resetting before it reaches the sketch, until
 its power is cycled: I read that in the bootloader's source and have not tested it.
 
-The E-stop latches. E_STOP low (polled every 250 ms, and caught between
-polls by a falling edge on D2/INT0) turns both heaters off and sets both
-targets to 0, and the sketch ignores commands while latched. Releasing
+The E-stop latches. E_STOP low (read on every loop pass, and caught between
+passes by a falling edge on D2/INT0) turns both heaters off and sets both
+targets to 0, and the sketch ignores commands while latched, over I2C too. Releasing
 the E-stop does not restart anything: clear the latch with `C` on serial
 or the single byte 0x43 over I2C (it clears only with E_STOP high), or
 reset the Nano, then send a new target. The hardware cut through the

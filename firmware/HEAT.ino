@@ -16,10 +16,11 @@
 // goes off on the first bad one. HTR_EN drops, and both PWMs go to 0, on a
 // thermocouple fault (three bad reads in a row, on either channel, heating or
 // not), on either channel above MAXTEMP, or with E_STOP low. A thermocouple or
-// over-temperature fault latches until a new command arrives.
+// over-temperature fault latches until a new command arrives, and sets both
+// targets to 0, so that a command for one channel cannot restart the other.
 //
-// E_STOP low (polled each tick, and a falling edge on D2/INT0 between
-// ticks) latches an E-stop: heaters off and both targets set to 0.
+// E_STOP low (polled each loop pass, and a falling edge on D2/INT0 between
+// passes) latches an E-stop: heaters off and both targets set to 0.
 // The latch holds after E_STOP returns high, and commands are ignored,
 // until a clear ("C" on serial, the byte 0x43 on I2C) with E_STOP high,
 // or a reset. A clear leaves the targets at 0: send a new command to heat.
@@ -71,6 +72,8 @@ uint8_t goodReads[2] = {0, 0};
 const uint8_t GOOD_READS = 4;  // one second
 bool fault = false;
 volatile bool estop = false;  // latched by E_STOP low; cleared by clearEstop() or a reset
+
+volatile bool estopNew = false;  // a stop that pollEstop() has yet to act on
 
 volatile bool i2cNew = false;
 volatile bool i2cClear = false;
@@ -124,12 +127,43 @@ bool inRange(float t, float r) {
   return t >= -MAXTEMP && t <= MAXTEMP && r >= 0 && r <= MAXRAMP;
 }
 
-void estopISR() {
-  estop = true;
+// Heaters off, and nothing asked for before now heats again.
+void stopHeating() {
+  i2cNew = false;
+  allOff();
+  for (uint8_t c = 0; c < 2; c++) {
+    target[c] = 0;
+    setpoint[c] = 0;
+  }
 }
 
+void estopISR() {
+  estop = true;
+  estopNew = true;
+  i2cNew = false;  // received before the stop
+  i2cClear = false;
+}
+
+// Not a stop that pollEstop() has yet to act on: the clear is older than it.
 void clearEstop() {
-  if (digitalRead(PIN_ESTOP) == HIGH) estop = false;
+  noInterrupts();
+  if (!estopNew && digitalRead(PIN_ESTOP) == HIGH) estop = false;
+  interrupts();
+}
+
+// On every pass, so that a stop of any length turns the heaters off at once and
+// drops the targets.
+void pollEstop() {
+  if (digitalRead(PIN_ESTOP) == LOW && !estop) estopISR();
+  if (!estopNew) return;
+  estopNew = false;
+  stopHeating();
+}
+
+// Latches a thermocouple or over-temperature fault until the next command.
+void setFault() {
+  if (!fault) stopHeating();
+  fault = true;
 }
 
 void receiveEvent(int n) {
@@ -139,8 +173,8 @@ void receiveEvent(int n) {
     if (i < 4) a.bytes[i] = v;
     else if (i < 8) b.bytes[i - 4] = v;
   }
-  if (n == 1 && a.bytes[0] == 'C') i2cClear = true;
-  if (n >= 8) {
+  if (n == 1 && a.bytes[0] == 'C' && digitalRead(PIN_ESTOP) == HIGH) i2cClear = true;
+  if (n >= 8 && !estop) {
     i2cTarget = a.number;
     i2cRamp = b.number;
     i2cNew = true;
@@ -198,12 +232,7 @@ void pollOverrun() {
     if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1) return;
     rxOverrun = true;
     lineLen = 0;
-    i2cNew = false;  // or a target from just before would heat again
-    allOff();
-    for (uint8_t c = 0; c < 2; c++) {
-      target[c] = 0;
-      setpoint[c] = 0;
-    }
+    stopHeating();
     Serial.println(F("ERR: OVERRUN, heaters off"));
     lastRx = millis();
   }
@@ -277,6 +306,7 @@ void setup() {
 
 void loop() {
   wdt_reset();
+  pollEstop();
   pollOverrun();
   if (!rxOverrun) pollSerial();
 
@@ -308,16 +338,9 @@ void loop() {
       badReads[c] = 0;
       if (goodReads[c] < 255) goodReads[c]++;
     }
-    if (badReads[c] >= 3 || temp[c] > MAXTEMP) fault = true;
+    if (badReads[c] >= 3 || temp[c] > MAXTEMP) setFault();
   }
 
-  if (digitalRead(PIN_ESTOP) == LOW) estop = true;
-  if (estop) {
-    for (uint8_t c = 0; c < 2; c++) {
-      target[c] = 0;
-      setpoint[c] = 0;
-    }
-  }
   if (fault || estop) {
     allOff();
   } else {

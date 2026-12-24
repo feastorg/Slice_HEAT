@@ -1,5 +1,6 @@
 // What a dead, unplugged or faulty MAX31855 does: the heater is off from the
-// first bad frame, and on again only after a run of good ones. Also the watchdog.
+// first bad frame, and on again only after a run of good ones. Also the watchdog
+// and the e-stop.
 #include <Arduino.h>
 #include "check.h"
 
@@ -11,12 +12,9 @@ static const int EN = 12, PWM1 = 11, PWM2 = 10;
 static uint32_t chip[2];
 static int so(uint8_t pin)
 {
-    static int bit = 0;
     if (pin != 7)
         return -1;
-    const int v = chip[hostLevel[8] == LOW ? 0 : 1] >> (31 - bit) & 1;
-    bit = (bit + 1) % 32;
-    return v;
+    return chip[hostLevel[8] == LOW ? 0 : 1] >> (31 - hostRises[9] % 32) & 1; // the next bit after each clock
 }
 static uint32_t celsius(float c) { return (uint32_t)(uint16_t)((int)(c * 4) * 4) << 16 | 0x1900; }
 // One reading of each thermocouple.
@@ -28,6 +26,14 @@ static void ticks(int n)
             hostMs++;
             loop();
         }
+}
+static void pass(int n)
+{
+    while (n--)
+    {
+        hostMs++;
+        loop();
+    }
 }
 static void send(const char *s)
 {
@@ -104,7 +110,7 @@ int main()
         Serial.out.clear();
         ticks(6);
         CHECK(fault && hostLevel[EN] == LOW && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
-        CHECK(Serial.out.find("50.00,nan,0,50.00,20.00,0,FAULT\r\n") != std::string::npos);
+        CHECK(Serial.out.find("0.00,nan,0,0.00,20.00,0,FAULT\r\n") != std::string::npos);
         // A command does not heat while the sensor is bad, nor does the sensor
         // coming back without a command.
         send("0,50,0\n");
@@ -133,9 +139,73 @@ int main()
     ticks(8);
     CHECK(setpoint[0] > 31 && setpoint[0] < 33);
 
-    // Above MAXTEMP on one channel, both go off until a command.
+    // Above MAXTEMP on one channel, both go off until a command, and a command
+    // for one channel does not restart the other: the fault dropped its target.
+    send("0,80,0\n");
+    ticks(2);
+    CHECK(heating(PWM1) && heating(PWM2));
     chip[1] = celsius(100.25f);
     ticks(1);
     CHECK(fault && !heating(PWM1) && !heating(PWM2));
+    CHECK(target[0] == 0 && target[1] == 0);
+    chip[1] = celsius(60);
+    ticks(5);
+    send("1,0,0\n");
+    ticks(2);
+    CHECK(!fault && !heating(PWM1) && !heating(PWM2));
+
+    // The e-stop on D2, with no internal pull-up. A stop of any length turns the
+    // heaters off on the next pass, and C brings no old target back, at any
+    // point between two readings.
+    CHECK(hostMode[2] == INPUT);
+    chip[0] = chip[1] = celsius(20);
+    for (int seen = 0; seen < 2; seen++) // by the interrupt alone, by the loop alone
+        for (int phase = 0; phase < 250; phase += 25)
+        {
+            send("0,80,0\n");
+            ticks(5);
+            CHECK(heating(PWM1) && heating(PWM2));
+            pass(phase);
+            if (seen == 0)
+                hostIsr();
+            else
+                hostLevel[2] = LOW;
+            pass(1);
+            CHECK(hostLevel[EN] == LOW && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
+            send("0,70,0\n"); // ignored while latched
+            hostLevel[2] = HIGH;
+            pass(3);
+            CHECK(target[0] == 0 && target[1] == 0);
+            if (phase % 50)
+                send("C\n");
+            else
+                Wire.hostWrite("C");
+            ticks(6);
+            CHECK(!estop && !heating(PWM1) && !heating(PWM2) && target[0] == 0);
+        }
+    // C while nothing is latched changes nothing.
+    send("0,80,0\n");
+    ticks(5);
+    send("C\n");
+    ticks(1);
+    CHECK(heating(PWM1) && target[0] == 80);
+
+    // What came over I2C before a stop, or during it, does nothing after it.
+    const float f[2] = {90, 0};
+    const std::string hot((const char *)f, 8);
+    Wire.hostWrite(hot);
+    Wire.hostWrite("C");
+    hostIsr();
+    ticks(6);
+    CHECK(estop && target[0] == 0);
+    hostLevel[2] = LOW;
+    pass(1);
+    Wire.hostWrite(hot);
+    Wire.hostWrite("C");
+    hostLevel[2] = HIGH;
+    pass(1);
+    send("C\n");
+    ticks(6);
+    CHECK(!estop && target[0] == 0 && !heating(PWM1));
     return checkReport("test_thermocouple");
 }
