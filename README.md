@@ -86,6 +86,9 @@ most), so it stays off while only USB feeds the Slice. USB still puts about 4 V 
 unpowered Loaf: do not plug USB into a Slice there. Unplug it before you switch the Loaf off: other
 Slices may lack this protection.
 
+Without USB, a bus dip below about 7.4 V resets the Nano: both heaters go off and stay off until you
+send a new target.
+
 Firmware: [`firmware/HEAT.ino`](firmware/HEAT.ino), a draft. It reads the
 e-stop (D2 on a Nano) with no internal pull-up, as
 [Slice firmware](https://github.com/feastorg/bread-infra/blob/main/spec/slice/firmware.md#e-stop-input)
