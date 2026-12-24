@@ -162,8 +162,9 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > port to bread-slice-core ([#5](https://github.com/feastorg/Slice_HEAT/issues/5)).
 
 > **What the sketch does not guard against.** A thermocouple that has fallen off the
-> heater, or one stuck at a believable temperature: the heater then runs at full
-> power for as long as the target is above that reading. And there is no command
+> heater, or one stuck at a believable temperature, is only caught by the no-rise
+> fault below, after minutes at full power, and not if its reading still rises. A
+> reading near the target gives less than full power, and takes longer. And there is no command
 > timeout: a target stays until a new command, a stop, a fault or a reset. Give
 > every heater its own thermal cutoff.
 
@@ -182,6 +183,12 @@ The last command counts, whether it came over I2C or serial: an I2C target or th
 target: one that arrives before the sketch has acted on the 0x43, at most one loop
 pass or about 8 ms, is dropped with no message.
 
+A controller that keeps sending its target wins against a line typed by hand: it drops
+what has been typed so far. In simulation, with a target every 100 ms, 1 of 60 typed
+`0,0,0` got through, and 59 of 60 sent in one go. Even those last only until the
+controller's next target. So send whole lines, and to stop the heaters while a controller is running, use the
+E-stop.
+
 A heater goes off on the first bad reading of its thermocouple, and heats again
 only after four good ones in a row, one second. A bad reading is any fault the
 MAX31855K reports (open, shorted to GND or VCC), a frame that is no reading at all,
@@ -191,6 +198,47 @@ a row on either channel, or a temperature above 100 C, are a fault: the sketch d
 HTR_EN and both PWMs until the next command, and sets both targets to 0, so a command
 for one channel does not restart the other. That goes for a channel you do not use
 too, so both need a thermocouple.
+
+**No rise.** When a heater has been at full power for 120 s in all and its temperature
+has risen less than 2 °C in that time, the sketch prints
+`ERR: NO RISE on channel 1, heaters off` and holds both heaters off as for any other
+fault. A false trip only turns the heaters off, so I chose a short time, which stops a
+loose thermocouple early. The two numbers are starting points, not measurements, and a
+slow heater needs a longer time.
+
+A heater slows down as it gets hot, so what counts is the time it takes for 2 °C just
+below its highest target. With 120 s, a healthy heater that rises less than 1 °C a
+minute there faults on its way up. To measure yours:
+
+1. Build with `-DNO_RISE_MS=0`, which switches the check off (`build_flags` in
+   `firmware/platformio.ini`). Stay with the heater until the check is on again.
+2. Heat to the highest target you will use, with the largest load and the lowest
+   supply voltage.
+3. Watch the status lines, and time the last 2 °C on the way up over which they show
+   100 %.
+4. Set `-DNO_RISE_MS=` to twice that, in milliseconds, but not below 120000: a shorter
+   time stops a fast heater before its sensor has warmed up.
+
+A heater too weak to reach its target ends at full power with no rise, and faults with
+any time: lower the target. `-DNO_RISE_DELTA_C=` changes the 2 °C. After a cold load has
+taken the heater down, 2 °C above the lowest reading when the time is up is enough.
+
+The time counts from full power. A reading stuck closer to the target gets there later,
+so the fault takes longer:
+
+| Stuck under the target by | Fault after |
+| --- | --- |
+| 13 °C or more | 120 s |
+| 12 °C | 123 s |
+| 5 °C | 182 s |
+| 2 °C | 335 s |
+| 1 °C | 590 s |
+| 0.25 °C | 2120 s |
+
+A noisy reading takes longer still: up to 39 minutes in simulation at 1 °C under the
+target with 0.5 °C rms of noise, and with 1 °C rms it was not caught in 4 hours. So one
+stuck within about 1 °C of the target may never be caught. The heater's own thermal
+cutoff has to cover that.
 
 Leave a pause between commands, otherwise bytes are lost: the receive buffer
 holds 63. When it has been full, the sketch turns both heaters off, sets both

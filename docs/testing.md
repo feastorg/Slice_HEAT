@@ -11,6 +11,8 @@ them on each change.
 
 - `test_thermocouple.cpp`: the converter's frames, bad readings, faults, the e-stop
   and the watchdog.
+- `test_no_rise.cpp`: a heater at full power that gets no warmer, and with the check
+  switched off (`test_no_rise_off.cpp`) and with a longer time (`test_no_rise_slow.cpp`).
 - `test_serial.cpp`: the serial and I2C commands and a full receive buffer.
 
 There are no tests on a board yet.
