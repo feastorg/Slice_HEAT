@@ -207,11 +207,13 @@ below its highest target. With 120 s, a healthy heater that rises less than 1 °
 minute there faults on its way up. To measure yours:
 
 1. Build with `-DNO_RISE_MS=0`, which switches the check off (`build_flags` in
-   `firmware/platformio.ini`).
+   `firmware/platformio.ini`). Stay with the heater until the check is on again.
 2. Heat to the highest target you will use, with the largest load and the lowest
    supply voltage.
-3. Watch the status lines, and time the last 2 °C over which they show 100 %.
-4. Set `-DNO_RISE_MS=` to twice that, in milliseconds.
+3. Watch the status lines, and time the last 2 °C on the way up over which they show
+   100 %.
+4. Set `-DNO_RISE_MS=` to twice that, in milliseconds, but not below 120000: a shorter
+   time stops a fast heater before its sensor has warmed up.
 
 A heater too weak to reach its target ends at full power with no rise, and faults with
 any time: lower the target. `-DNO_RISE_DELTA_C=` changes the 2 °C. After a cold load has
