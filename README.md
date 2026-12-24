@@ -233,18 +233,22 @@ on and off four times a second at most. In simulation it overshoots a target of 
 
 HTR_EN is shared, so while the other channel heats, the shorted one heats with it. When
 a channel's PWM has been 0 for a minute, and its temperature then rises to 10 °C above
-its lowest reading since and 5 °C above the other channel's, the sketch prints
+its lowest reading since, and 5 °C above the hottest that the other channel has been in
+that time, the sketch prints
 `ERR: WARMING WHILE OFF on channel 1, heaters off` and holds both heaters off as for any
-other fault. In simulation that comes after 1 to 45 minutes, depending on the heater. What it does not see:
+other fault. In simulation that comes after 1 to 46 minutes, depending on the heater. What it does not see:
 
 - a shorted FET while the other channel is off, since HTR_EN then switches the heater;
-- one while the other channel is hotter: the heater can get about 10 °C hotter than the
-  other one, and a fast heater more;
+- one while the other channel is hotter, or has been since: the heater can get about 10 °C
+  hotter than that, and a fast heater more;
 - a heater so fast that it passes 100 °C first, which is the over-temperature fault.
 
 Something else that heats the channel by 10 °C while it is off, such as hot water, sets
-off the fault too. A new command clears it, but does not repair the FET: if it comes
-back, take the board out of use.
+off the fault too. A new command clears it, but does not repair the FET, and it allows
+another minute and another 10 °C: in simulation a shorted heater of 200 J/K went to 70,
+75, 94 and then 100 °C with four commands, one after each fault. A controller that keeps
+sending its target does the same by itself. So send `OFF`, let the heater cool down, and
+if the fault comes back, take the board out of use.
 
 **No rise.** When a heater has been at full power for 120 s in all and its temperature
 has risen less than 2 °C in that time, the sketch prints

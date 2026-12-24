@@ -67,8 +67,8 @@
 #endif
 
 // Warming while off: a heater whose PWM has been 0 for OFF_WARM_MS gets
-// OFF_WARM_DELTA_C warmer than its lowest reading since, and warmer than the other
-// one, so that this is not where the heat comes from. Its low-side FET is then
+// OFF_WARM_DELTA_C warmer than its lowest reading since, and OFF_WARM_OTHER_C warmer
+// than the other one has been in this time, so that the heat does not come from there. Its low-side FET is then
 // probably shorted. The time is for the heat still on its way to the sensor.
 #define OFF_WARM_MS 60000
 #define OFF_WARM_DELTA_C 10.0
@@ -96,6 +96,7 @@ float ramp[2] = {0, 0};   // C per minute, 0 = step
 float integ[2] = {0, 0};
 uint8_t duty[2] = {0, 0};
 volatile float shown[2] = {NAN, 0};  // channel 1's temperature and setpoint for I2C
+unsigned long offTime[2] = {0, 0};  // checkOff(): ms that one was off and the other in use
 uint8_t badReads[2] = {0, 0};
 uint8_t goodReads[2] = {0, 0};
 const uint8_t GOOD_READS = 4;  // one second
@@ -192,6 +193,7 @@ bool timing[2] = {false, false};  // checkRise() has a window open
 void stopHeating() {
   i2cNew = false;
   timing[0] = timing[1] = false;
+  offTime[0] = offTime[1] = 0;
   allOff();
   for (uint8_t c = 0; c < 2; c++) {
     target[c] = 0;
@@ -292,13 +294,14 @@ void checkRise(uint8_t c) {
 // Run on each reading. The other channel has to be in use: without it HTR_EN is low
 // while this one is off, and what warms it is not its FET.
 void checkOff(uint8_t c) {
-  static unsigned long offTime[2];
-  static float lowest[2];
+  static float lowest[2], hottest[2];  // of this one, and of the other
   const uint8_t other = 1 - c;
   if (duty[c] || target[other] <= 0) {
     offTime[c] = 0;
     return;
   }
+  if (offTime[c] == 0) hottest[c] = -MAXTEMP;
+  if (temp[other] > hottest[c]) hottest[c] = temp[other];  // not when it is NAN
   if (goodReads[c] < GOOD_READS) return;
   if (offTime[c] < OFF_WARM_MS) {
     offTime[c] += 250;
@@ -306,7 +309,7 @@ void checkOff(uint8_t c) {
     return;
   }
   lowest[c] = min(lowest[c], temp[c]);
-  if (temp[c] - lowest[c] < OFF_WARM_DELTA_C || !(temp[c] - temp[other] >= OFF_WARM_OTHER_C)) return;
+  if (temp[c] - lowest[c] < OFF_WARM_DELTA_C || temp[c] - hottest[c] < OFF_WARM_OTHER_C) return;
   setFault();
   Serial.print(F("ERR: WARMING WHILE OFF on channel "));
   Serial.print(c + 1);

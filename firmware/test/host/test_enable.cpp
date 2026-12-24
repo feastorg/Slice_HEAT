@@ -153,6 +153,53 @@ int main()
     CHECK(!fault);
     warm(55, 55, 1);
     CHECK(fault);
+    // Nor when the other one then cools faster than this one: a lowered target, or a
+    // cold load. What counts is how hot it has been in this time, a bad reading or not.
+    for (float now : {30.0f, 65.0f})
+    {
+        chip[0] = chip[1] = celsius(20);
+        send("2,80,0");
+        run(62000);
+        chip[1] = celsius(80);
+        warm(20, 70, 30);
+        if (now == 30)
+            send("2,30,0");
+        chip[1] = 0;
+        run(250);
+        CHECK(!fault);
+        chip[1] = celsius(now - 10);
+        warm(70, 65, 90);
+        CHECK(!fault);
+        warm(65, 84.75f, 20);
+        CHECK(!fault && target[1] == (now == 30 ? 30 : 80));
+        warm(85, 85, 1);
+        CHECK(fault);
+    }
+    // A command after the fault, or after a stop, starts a new minute and a new rise.
+    for (int how = 0; how < 3; how++)
+    {
+        chip[0] = chip[1] = celsius(20);
+        send("2,60,0");
+        CHECK(!fault);
+        run(62000);
+        chip[0] = celsius(50);
+        if (how == 1)
+            hostIsr();
+        if (how == 2)
+            send("OFF");
+        run(500);
+        CHECK(fault == (how == 0));
+        send("C");
+        send("2,60,0");
+        run(62000);
+        CHECK(!fault);
+        chip[0] = celsius(59.75f);
+        run(500);
+        CHECK(!fault);
+        chip[0] = celsius(60);
+        run(500);
+        CHECK(fault);
+    }
     // Without a target on the other one HTR_EN is low, and it is not the FET.
     chip[0] = chip[1] = celsius(20);
     send("0,0,0");
