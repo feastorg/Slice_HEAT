@@ -179,6 +179,12 @@ The last command counts, whether it came over I2C or serial: an I2C target or th
 target: one that arrives before the sketch has acted on the 0x43, at most one loop
 pass or about 8 ms, is dropped with no message.
 
+A controller that keeps sending its target wins against a line typed by hand: it drops
+what has been typed so far. In simulation, with a target every 100 ms, 1 of 60 typed
+`0,0,0` got through, and 59 of 60 sent in one go. Even those last only until the
+controller's next target. So send whole lines, and to stop the heaters while a controller is running, use the
+E-stop.
+
 A heater goes off on the first bad reading of its thermocouple, and heats again
 only after four good ones in a row, one second. A bad reading is any fault the
 MAX31855K reports (open, shorted to GND or VCC), a frame that is no reading at all,
