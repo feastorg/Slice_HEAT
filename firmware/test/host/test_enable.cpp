@@ -250,6 +250,12 @@ int main()
     CHECK(target[0] == 60 && printed("ERR: I2C target refused\r\n"));
     i2c(90);
     CHECK(target[0] == 90);
+    // Off is not refused, down to -100.
+    CHECK(send("0,-100,0").empty() && target[0] == -100);
+    i2c(90);
+    i2c(-100);
+    CHECK(target[0] == -100 && !printed("ERR"));
+    CHECK(send("0,-100.5,0").substr(0, 4) == "ERR:");
 
     // A small heater, 20 J/K and 42 W, with a sensor that lags 30 s, and a larger
     // one, 100 J/K. Without a stop for the integral the first passes 100 °C.
@@ -279,6 +285,11 @@ int main()
     CHECK(got.size() == 8);
     memcpy(f, got.data(), 8);
     CHECK(f[0] == 41.25f && f[1] == 45);
+    // On a ramp the setpoint is on its way to the target.
+    send("1,60,60");
+    run(1001);
+    memcpy(f, Wire.hostRead().data(), 8);
+    CHECK(target[0] == 60 && f[1] > 41.25f && f[1] < 43);
     const int off = hostNoInterrupts;
     run(1);
     CHECK(hostNoInterrupts == off + 1);

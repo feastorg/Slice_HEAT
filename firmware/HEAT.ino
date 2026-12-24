@@ -162,7 +162,7 @@ void command(int ch, float t, float r) {
 
 // What a command may carry. False for NAN.
 bool inRange(float t, float r) {
-  return t >= -MAXTARGET && t <= MAXTARGET && r >= 0 && r <= MAXRAMP;
+  return t >= -MAXTEMP && t <= MAXTARGET && r >= 0 && r <= MAXRAMP;
 }
 
 // Refuses every line begun before now, in hand or still unread: one that began
@@ -385,7 +385,7 @@ void handleLine(char *s, bool stale) {
   }
   float t, r;
   char *ft = nextField(rest), *fr = nextField(rest);
-  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTARGET, MAXTARGET, &t) &&
+  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTARGET, &t) &&
       bsc::parseFloat(fr, 0, MAXRAMP, &r))
     command(ch, t, r);
   else

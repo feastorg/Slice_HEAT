@@ -97,7 +97,7 @@ int main()
     };
     i2c(55, 0);
     CHECK(target[0] == 55 && target[1] == 55 && !printed("ERR"));
-    const float bad[][2] = {{NAN, 0}, {90.5f, 0}, {INFINITY, 0}, {-91, 0}, {50, NAN}, {50, -1}, {50, 20000}};
+    const float bad[][2] = {{NAN, 0}, {90.5f, 0}, {INFINITY, 0}, {-101, 0}, {50, NAN}, {50, -1}, {50, 20000}};
     for (const auto &b : bad)
     {
         i2c(b[0], b[1]);
@@ -266,7 +266,7 @@ int main()
     run(300);
     CHECK(send("OFF").empty());
     CHECK(offNow() && hostPwm[PWM1] == 0 && hostPwm[PWM2] == 0);
-    for (const char *bad : {"OFF 0", "OFF 3", "OFF1", "OFF 1 2", "OFF x", "OFF,1", "OFFC", "off", "OFF 0,60,0"})
+    for (const char *bad : {"OFF 0", "OFF 3", "OFF1", "OFF 1 2", "OFF x", "OFF,1", "OFFC", "off", "OFF 0,60,0", "OFF 1,0,60"})
     {
         send("0,60,0");
         CHECK(send(bad).substr(0, 4) == "ERR:" && target[0] == 60 && target[1] == 60);

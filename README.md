@@ -193,8 +193,8 @@ setpoint, temperature and duty for both channels once a second. Its I2C address 
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
 and `ERR: I2C target refused` is printed on serial.
 Earlier versions of the sketch took targets up to 100. One above 90 is refused now,
-and the target from before it stays in force: an I2C controller gets no answer, so read
-the setpoint back. Such a target could overshoot into the over-temperature fault at 100 °C.
+and the target from before it stays in force: an I2C controller gets no answer, so send
+ramp 0 and read the setpoint back. Such a target could overshoot into the over-temperature fault at 100 °C.
 In simulation with heaters of 20 to 1000 J/K at 42 W, and a sensor that lags up to 30 s,
 a target of 90 overshoots to 95 °C at most.
 The last command counts, whether it came over I2C or serial: an I2C target or the byte
