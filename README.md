@@ -24,7 +24,11 @@ on this board is J2.
 | J5 | HTR2+ / HTR2- | heater 2: pin 2 HTR2+, pin 1 HTR2- |
 | J6 | VHTR+ / VHTR- | 12 V heater supply in: **pin 2 VHTR+**, pin 1 VHTR- (PGND) |
 | J3 | TC2- TC2+ TC1- TC1+ GND TH2 GND TH1 | pins 5/6 TC1+/TC1- (U2), pins 7/8 TC2+/TC2- (U3), pins 1/2 TH1 (TMSTR1)/GND, pins 3/4 TH2 (TMSTR2)/GND |
-| J1 | 5V I2C Connector (back) | JST SH, 4 pin: pin 1 GND, 2 +5V, 3 I2C_DAT, 4 I2C_CLK |
+| J1 | 5V BUS, NOT QWIIC (back) | JST SH, 4 pin: pin 1 GND, 2 +5V, 3 I2C_DAT, 4 I2C_CLK |
+
+J1 has the Qwiic plug and pin order, but it is not 3.3 V Qwiic: its supply
+pin is +5V, and SDA and SCL are the slot bus lines, untranslated. Do not plug
+in a 3.3 V Qwiic module.
 
 J4-J6 are Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973): 2-position
 push-in, 5 mm pitch, 24 A, 0.2-4 mm2 rigid or 0.2-2.5 mm2 flexible
