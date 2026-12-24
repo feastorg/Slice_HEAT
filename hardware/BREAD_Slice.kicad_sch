@@ -9917,7 +9917,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "22u 16V X5R"
+		(property "Value" "22u 25V X5R"
 			(at 44.45 106.6736 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11172,7 +11172,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "22u 16V X5R"
+		(property "Value" "22u 25V X5R"
 			(at 60.96 110.49 0)
 			(show_name no)
 			(do_not_autoplace no)
