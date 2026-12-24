@@ -13,6 +13,8 @@ them on each change.
   and the watchdog.
 - `test_no_rise.cpp`: a heater at full power that gets no warmer, and with the check
   switched off (`test_no_rise_off.cpp`) and with a longer time (`test_no_rise_slow.cpp`).
+- `test_enable.cpp`: HTR_EN, a heater that warms while it is off, the highest target and
+  its overshoot, the status LED and the I2C read.
 - `test_serial.cpp`: the serial and I2C commands and a full receive buffer.
 
 There are no tests on a board yet.

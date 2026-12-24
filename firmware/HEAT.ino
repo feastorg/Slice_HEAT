@@ -9,15 +9,18 @@
 //   D10 PWM2   heater 2 low-side gate (Q4), analogWrite
 //   D12 HTR_EN high = high-side P-FETs may conduct (with ESTOP_BUF high)
 //   D2  ESTOP  input, buffered bus E_STOP: high = run, low = heaters off
+//   D5  LED    WS2812B status LED
 //   D9  CLK, D7 SO, D8 CS1 (thermocouple 1), D6 CS2 (thermocouple 2):
 //       MAX31855K pair, read by software SPI through the 3.3 V shifters
 //
 // A channel heats only after GOOD_READS good thermocouple reads in a row, and
-// goes off on the first bad one. HTR_EN drops, and both PWMs go to 0, on a
+// goes off on the first bad one. HTR_EN is high only while a PWM is above 0, so a
+// low-side FET that has failed shorted heats only while a heater is to be on.
+// HTR_EN drops, and both PWMs go to 0, on a
 // thermocouple fault (three bad reads in a row, on either channel, heating or
 // not), on either channel above MAXTEMP, or with E_STOP low. A thermocouple or
-// over-temperature fault, or no rise at full power (checkRise), latches until a
-// new command arrives, and sets both
+// over-temperature fault, no rise at full power (checkRise), or a heater that
+// warms while it is off (checkOff) latches until a new command arrives, and sets both
 // targets to 0, so that a command for one channel cannot restart the other.
 //
 // E_STOP low (polled each loop pass, and a falling edge on D2/INT0 between
@@ -43,10 +46,12 @@
 #include <avr/wdt.h>
 #include <Wire.h>
 #include <bsc_parse.h>
+#include <bsc_status_led.h>
 #include "max31855.h"
 
 #define I2C_ADR 6
-#define MAXTEMP 100.0
+#define MAXTEMP 100.0   // above it: fault
+#define MAXTARGET 90.0  // room for the overshoot
 #define MAXRAMP 10000.0
 
 // No rise: a heater has been at full power for NO_RISE_MS and its temperature has
@@ -60,6 +65,14 @@
 #ifndef NO_RISE_DELTA_C
 #define NO_RISE_DELTA_C 2.0
 #endif
+
+// Warming while off: a heater whose PWM has been 0 for OFF_WARM_MS gets
+// OFF_WARM_DELTA_C warmer than its lowest reading since, and OFF_WARM_OTHER_C warmer
+// than the other one has been in this time, so that the heat does not come from there. Its low-side FET is then
+// probably shorted. The time is for the heat still on its way to the sensor.
+#define OFF_WARM_MS 60000
+#define OFF_WARM_DELTA_C 10.0
+#define OFF_WARM_OTHER_C 5.0
 
 const uint8_t PIN_PWM[2] = {11, 10};
 const uint8_t PIN_CS[2] = {8, 6};
@@ -82,6 +95,8 @@ float target[2] = {0, 0};
 float ramp[2] = {0, 0};   // C per minute, 0 = step
 float integ[2] = {0, 0};
 uint8_t duty[2] = {0, 0};
+volatile float shown[2] = {NAN, 0};  // channel 1's temperature and setpoint for I2C
+unsigned long offTime[2] = {0, 0};  // checkOff(): ms that one was off and the other in use
 uint8_t badReads[2] = {0, 0};
 uint8_t goodReads[2] = {0, 0};
 const uint8_t GOOD_READS = 4;  // one second
@@ -123,6 +138,8 @@ float readTC(uint8_t cs) {
   return max31855Celsius(d);
 }
 
+bsc::StatusLed statusLed;  // D1 on D5
+
 void allOff() {
   digitalWrite(PIN_HTR_EN, LOW);
   for (uint8_t c = 0; c < 2; c++) {
@@ -145,7 +162,7 @@ void command(int ch, float t, float r) {
 
 // What a command may carry. False for NAN.
 bool inRange(float t, float r) {
-  return t >= -MAXTEMP && t <= MAXTEMP && r >= 0 && r <= MAXRAMP;
+  return t >= -MAXTEMP && t <= MAXTARGET && r >= 0 && r <= MAXRAMP;
 }
 
 // Refuses every line begun before now, in hand or still unread: one that began
@@ -176,12 +193,15 @@ bool timing[2] = {false, false};  // checkRise() has a window open
 void stopHeating() {
   i2cNew = false;
   timing[0] = timing[1] = false;
+  offTime[0] = offTime[1] = 0;
   allOff();
   for (uint8_t c = 0; c < 2; c++) {
     target[c] = 0;
     setpoint[c] = 0;
   }
 }
+
+void enableHeaters() { digitalWrite(PIN_HTR_EN, duty[0] || duty[1] ? HIGH : LOW); }
 
 // An I2C target that waits is taken.
 void takeI2c() {
@@ -201,6 +221,7 @@ void channelOff(uint8_t c) {
   target[c] = setpoint[c] = 0;
   duty[c] = integ[c] = 0;
   analogWrite(PIN_PWM[c], 0);
+  enableHeaters();
 }
 
 void estopISR() {
@@ -270,6 +291,31 @@ void checkRise(uint8_t c) {
 }
 #endif
 
+// Run on each reading. The other channel has to be in use: without it HTR_EN is low
+// while this one is off, and what warms it is not its FET.
+void checkOff(uint8_t c) {
+  static float lowest[2], hottest[2];  // of this one, and of the other
+  const uint8_t other = 1 - c;
+  if (duty[c] || target[other] <= 0) {
+    offTime[c] = 0;
+    return;
+  }
+  if (offTime[c] == 0) hottest[c] = -MAXTEMP;
+  if (temp[other] > hottest[c]) hottest[c] = temp[other];  // not when it is NAN
+  if (goodReads[c] < GOOD_READS) return;
+  if (offTime[c] < OFF_WARM_MS) {
+    offTime[c] += 250;
+    lowest[c] = temp[c];
+    return;
+  }
+  lowest[c] = min(lowest[c], temp[c]);
+  if (temp[c] - lowest[c] < OFF_WARM_DELTA_C || temp[c] - hottest[c] < OFF_WARM_OTHER_C) return;
+  setFault();
+  Serial.print(F("ERR: WARMING WHILE OFF on channel "));
+  Serial.print(c + 1);
+  Serial.println(F(", heaters off"));
+}
+
 void receiveEvent(int n) {
   FloatBytes a, b;
   for (int i = 0; i < n; i++) {
@@ -296,8 +342,8 @@ void receiveEvent(int n) {
 
 void requestEvent() {
   FloatBytes a, b;
-  a.number = temp[0];
-  b.number = setpoint[0];
+  a.number = shown[0];
+  b.number = shown[1];
   Wire.write(a.bytes, 4);
   Wire.write(b.bytes, 4);
 }
@@ -339,11 +385,11 @@ void handleLine(char *s, bool stale) {
   }
   float t, r;
   char *ft = nextField(rest), *fr = nextField(rest);
-  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTEMP, &t) &&
+  if (fr && !rest && bsc::parseLong(f, 0, 2, &ch) && bsc::parseFloat(ft, -MAXTEMP, MAXTARGET, &t) &&
       bsc::parseFloat(fr, 0, MAXRAMP, &r))
     command(ch, t, r);
   else
-    Serial.println(F("ERR: want <ch 0-2>,<C, max 100>,<C/min>, OFF, OFF <ch> or C"));
+    Serial.println(F("ERR: want <ch 0-2>,<C, max 90>,<C/min>, OFF, OFF <ch> or C"));
 }
 
 // A full receive buffer may have lost bytes, and what is left can join up into
@@ -416,6 +462,8 @@ void setup() {
   wdt_disable();
   pinMode(PIN_HTR_EN, OUTPUT);
   digitalWrite(PIN_HTR_EN, LOW);
+  statusLed.begin();
+  statusLed.set(bsc::StatusLed::Boot);
   for (uint8_t c = 0; c < 2; c++) {
     pinMode(PIN_PWM[c], OUTPUT);
     analogWrite(PIN_PWM[c], 0);
@@ -458,6 +506,11 @@ void loop() {
     Serial.println(F("ERR: I2C target refused"));
   }
   if (!rxOverrun) pollSerial();
+  statusLed.set(bsc::StatusLed::stateFor(digitalRead(PIN_ESTOP) == LOW, estop || fault));
+  noInterrupts();  // an I2C read can come at any time
+  shown[0] = temp[0];
+  shown[1] = setpoint[0];
+  interrupts();
 
   static unsigned long last = 0;
   if (millis() - last < 250) return;
@@ -480,7 +533,6 @@ void loop() {
   if (fault || estop) {
     allOff();
   } else {
-    digitalWrite(PIN_HTR_EN, HIGH);
     for (uint8_t c = 0; c < 2; c++) {
       const bool ready = goodReads[c] >= GOOD_READS;
       if (ready && isnan(setpoint[c])) setpoint[c] = temp[c];
@@ -494,7 +546,9 @@ void loop() {
         integ[c] = 0;
         duty[c] = 0;
       } else {
-        integ[c] = constrain(integ[c] + KI * err * dt, 0, 255);
+        // Not far past full power, or it overshoots. A little, or noise in a reading
+        // takes the output below it, and checkRise() starts again.
+        if (KP * err + integ[c] < 255 + 60) integ[c] = constrain(integ[c] + KI * err * dt, 0, 255);
         duty[c] = (uint8_t)constrain(KP * err + integ[c], 0, 255);
       }
       analogWrite(PIN_PWM[c], duty[c]);
@@ -502,6 +556,8 @@ void loop() {
       checkRise(c);
 #endif
     }
+    enableHeaters();
+    for (uint8_t c = 0; c < 2; c++) checkOff(c);
   }
 
   static uint8_t n = 0;

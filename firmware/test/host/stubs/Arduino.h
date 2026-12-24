@@ -36,7 +36,8 @@ inline unsigned long millis() { const unsigned long t = hostMs; hostMs += hostMs
 inline unsigned long micros() { static unsigned long t; return t += 100; }
 inline void delay(unsigned long ms) { hostMs += ms; }
 inline void delayMicroseconds(unsigned) {}
-inline void noInterrupts() {}
+inline int hostNoInterrupts; // how often
+inline void noInterrupts() { hostNoInterrupts++; }
 inline void interrupts() {}
 inline void pinMode(uint8_t pin, uint8_t mode) { hostMode[pin] = mode; }
 inline int (*hostOnDigitalRead)(uint8_t pin) = nullptr; // -1 for the pin's level

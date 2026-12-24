@@ -105,7 +105,8 @@ requires of a G3 board.
 - PGND meets the logic ground at one point on the board, through R23 (100 Ω, 1 W). So the
   heater current stays in J6's wires, also when the heater supply shares its negative with the
   Loaf's: in simulation 3 mA of 7 A goes through the bus ground. With a separate supply, R23
-  holds PGND within 0.2 V of the logic ground, which the low-side gates need.
+  holds PGND within 0.2 V of the logic ground between switching edges, which the low-side
+  gates need.
 - The bus ground (J2 pins 1, 5 and 10, GNDPWR) meets the logic ground
   only at NT1, beside the buck converter.
 - Copper: 1 oz (35 µm) on both layers of a 1.6 mm board. The
@@ -184,7 +185,7 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 
 Build it with `pio run` in `firmware/`; `make -C test/host` there runs its host
 tests, after `pio pkg install`. Over serial at 115200 baud send `<ch>,<target C>,<ramp C/min>` (ch 1, 2 or 0
-for both; target up to 100, 0 or less is off; ramp 0-10000, 0 steps straight to
+for both; target up to 90, 0 or less is off; ramp 0-10000, 0 steps straight to
 the target). `OFF` turns both heaters off at once, `OFF 1` or `OFF 2` one of them, and
 sets the target to 0; it clears no fault and no E-stop latch. A line that is malformed or out of range answers `ERR` and changes
 nothing; a good one has no reply. The sketch prints
@@ -192,6 +193,11 @@ setpoint, temperature and duty for both channels once a second. Its I2C address 
 6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
 and `ERR: I2C target refused` is printed on serial.
+Earlier versions of the sketch took targets up to 100. One above 90 is refused now,
+and the target from before it stays in force: an I2C controller gets no answer, so send
+ramp 0 and read the setpoint back. Such a target could overshoot into the over-temperature fault at 100 °C.
+In simulation with heaters of 20 to 1000 J/K at 42 W, and a sensor that lags up to 30 s,
+a target of 90 overshoots to 95 °C at most.
 The last command counts, whether it came over I2C or serial: an I2C target or the byte
 0x43 replaces the serial lines begun before it that still wait, and each answers
 `ERR: STALE, send it again`. Only an `OFF` always counts, however old it is; a target
@@ -218,6 +224,33 @@ a row on either channel, or a temperature above 100 C, are a fault: the sketch d
 HTR_EN and both PWMs until the next command, and sets both targets to 0, so a command
 for one channel does not restart the other. That goes for a channel you do not use
 too, so both need a thermocouple.
+
+**A shorted low-side FET.** A FET that fails usually conducts all the time, and its
+heater is then at full power whenever the high-side switches are on. So the sketch
+raises HTR_EN only while one of the PWMs is above 0. Without a target, and after an
+`OFF`, such a heater stays off. In use alone it still holds its target: HTR_EN switches it
+on and off four times a second at most. In simulation it overshoots a target of 60 °C by up to 13 °C; near
+90 °C a fast heater can so pass 100 °C, which is a fault.
+
+HTR_EN is shared, so while the other channel heats, the shorted one heats with it. When
+a channel's PWM has been 0 for a minute, and its temperature then rises to 10 °C above
+its lowest reading since, and 5 °C above the hottest that the other channel has been in
+that time, the sketch prints
+`ERR: WARMING WHILE OFF on channel 1, heaters off` and holds both heaters off as for any
+other fault. In simulation that comes after 1 to 46 minutes, depending on the heater. What it does not see:
+
+- a shorted FET while the other channel is off, since HTR_EN then switches the heater;
+- one while the other channel is hotter, or has been since: the heater can get about 10 °C
+  hotter than that, and a fast heater more;
+- a heater so fast that it passes 100 °C first, which is the over-temperature fault.
+
+Something else that heats the channel by 10 °C while it is off, such as hot water, sets
+off the fault too. So can a small heater whose sensor is much faster than the other
+channel's, when the two share heat. A new command clears it, but does not repair the FET, and it allows
+another minute and another 10 °C: in simulation a shorted heater of 200 J/K went to 70,
+75, 94 and then 100 °C with four commands, one after each fault. A controller that keeps
+sending its target does the same by itself. So send `OFF`, let the heater cool down, and
+if the fault comes back, take the board out of use.
 
 **No rise.** When a heater has been at full power for 120 s in all and its temperature
 has risen less than 2 °C in that time, the sketch prints
@@ -255,8 +288,9 @@ so the fault takes longer:
 | 1 °C | 590 s |
 | 0.25 °C | 2120 s |
 
-A noisy reading takes longer still: up to 39 minutes in simulation at 1 °C under the
-target with 0.5 °C rms of noise, and with 1 °C rms it was not caught in 4 hours. So one
+A noisy reading takes longer still: at 1 °C under the target with 0.5 °C rms of noise,
+half of 20 simulated runs took over 28 minutes and the longest 140, and with 1 °C rms it
+was not caught in 4 hours. So one
 stuck within about 1 °C of the target may never be caught. The heater's own thermal
 cutoff has to cover that.
 
@@ -286,3 +320,6 @@ or during a stop, does not count afterwards, except an `OFF`: it answers
 `ERR: STALE, send it again`.
 The hardware cut through the
 high-side P-FETs works without the sketch.
+
+The status LED is blue while the sketch starts, green while it runs, red while E_STOP is
+low, and amber while a fault or the E-stop latch holds the heaters off.
