@@ -1,5 +1,5 @@
 // What a dead, unplugged or faulty MAX31855 does: the heater is off from the
-// first bad frame, and on again only after a run of good ones.
+// first bad frame, and on again only after a run of good ones. Also the watchdog.
 #include <Arduino.h>
 #include "check.h"
 
@@ -37,6 +37,13 @@ static void send(const char *s)
 }
 static bool heating(int pwm) { return hostLevel[EN] == HIGH && hostPwm[pwm] > 0; }
 
+static int disables;
+static void onDisable()
+{
+    disables++;
+    CHECK(!hostWdtOn && hostMode[EN] == -1); // off, and before anything else in setup()
+}
+
 int main()
 {
     // The frame: data sheet Table 4, then what is not a good reading.
@@ -58,7 +65,14 @@ int main()
     hostOnDigitalRead = so;
     hostLevel[2] = HIGH;
     chip[0] = chip[1] = celsius(20);
+    hostOnWdtDisable = onDisable;
     setup();
+    CHECK(disables == 1 && MCUSR == 0);
+    CHECK(hostWdtOn && hostWdtTimeout == WDTO_250MS && hostWdtResets == 0);
+    CHECK(Serial.out == "\r\nHEAT ready. Reset: watchdog. Heaters off, targets 0\r\n");
+    CHECK(hostLevel[EN] == LOW && target[0] == 0 && target[1] == 0);
+    loop();
+    CHECK(hostWdtResets == 1);
     send("0,50,0\n");
     ticks(GOOD_READS - 1);
     CHECK(!heating(PWM1) && !heating(PWM2));

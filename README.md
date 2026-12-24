@@ -158,6 +158,15 @@ until the line has been idle for 100 ms. It does that because the lost bytes may
 have been a target of 0, and what is left can join up into a target that was never
 sent. A new command heats again.
 
+Watchdog: a 250 ms hardware watchdog resets the Nano if the loop hangs. HTR_EN and
+the PWMs then float, which turns both heaters off, and the sketch starts with both
+targets at 0. It prints `HEAT ready.` and what reset the Nano, for example
+`Reset: watchdog.`; optiboot hides that from the sketch, and it then usually says
+`unknown`. A reset also ends the E-stop latch, but heating needs a new target.
+Recovery works with the "New Bootloader" (optiboot) and with no bootloader. With the
+old one (ATmegaBOOT) the Nano may keep resetting before it reaches the sketch, until
+its power is cycled: I read that in the bootloader's source and have not tested it.
+
 The E-stop latches. E_STOP low (polled every 250 ms, and caught between
 polls by a falling edge on D2/INT0) turns both heaters off and sets both
 targets to 0, and the sketch ignores commands while latched. Releasing

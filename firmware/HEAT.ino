@@ -24,6 +24,9 @@
 // until a clear ("C" on serial, the byte 0x43 on I2C) with E_STOP high,
 // or a reset. A clear leaves the targets at 0: send a new command to heat.
 //
+// A 250 ms hardware watchdog resets the Nano if the loop hangs. HTR_EN and the
+// PWMs then float, which is off, and the targets start at 0.
+//
 // Commands
 //   serial: "<ch>,<target C>,<ramp C/min>\n" (ch 1 or 2, 0 = both);
 //   "C\n" clears the E-stop latch. Anything else is refused with ERR and
@@ -33,6 +36,7 @@
 //   channels, or refused with ERR on serial when out of the serial command's
 //   range or NAN; one byte 0x43 clears the E-stop latch; a read returns
 //   channel 1's temperature and setpoint.
+#include <avr/wdt.h>
 #include <Wire.h>
 #include <bsc_parse.h>
 #include "max31855.h"
@@ -228,7 +232,22 @@ void pollSerial() {
   }
 }
 
+// What reset the Nano, from the flags in MCUSR. optiboot clears them before the
+// sketch starts, so behind it this is usually "unknown".
+const __FlashStringHelper *resetCause(uint8_t flags) {
+  if (flags & _BV(WDRF)) return F("watchdog");
+  if (flags & _BV(PORF)) return F("power-on");
+  if (flags & _BV(BORF)) return F("brown-out");
+  if (flags & _BV(EXTRF)) return F("reset pin");
+  return F("unknown");
+}
+
 void setup() {
+  // The flag of a watchdog reset keeps the watchdog on, at 16 ms, whatever
+  // wdt_disable() does. Without a bootloader nothing else clears it.
+  const uint8_t resetFlags = MCUSR;
+  MCUSR = 0;
+  wdt_disable();
   pinMode(PIN_HTR_EN, OUTPUT);
   digitalWrite(PIN_HTR_EN, LOW);
   for (uint8_t c = 0; c < 2; c++) {
@@ -246,9 +265,18 @@ void setup() {
   Wire.begin(I2C_ADR);
   Wire.onReceive(receiveEvent);
   Wire.onRequest(requestEvent);
+  // on a line of its own even if a reset cut one short
+  Serial.println();
+  Serial.print(F("HEAT ready. Reset: "));
+  Serial.print(resetCause(resetFlags));
+  Serial.println(F(". Heaters off, targets 0"));
+  // a hang leaves the heaters at their last duty; the longest loop pass is
+  // 5.6 ms in simulation
+  wdt_enable(WDTO_250MS);
 }
 
 void loop() {
+  wdt_reset();
   pollOverrun();
   if (!rxOverrun) pollSerial();
 
