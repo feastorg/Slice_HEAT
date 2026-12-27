@@ -178,9 +178,11 @@ through R18 (10 k) for use off the Loaf; leave it open in a Loaf.
 > e-stop does not trip by itself: a crashed controller that still has power holds
 > the line at run.
 >
-> **The I2C address, 6, is one of those I2C reserves** (0 to 7), so a bus scan may skip it.
-> To move it, set `I2C_ADR` in `firmware/HEAT.ino` to 22, which no other Slice uses
-> today, build it again, and tell the controller.
+> **The I2C address is 22 (0x16).** Up to 2026-12-27 it was 6, one of those that I2C reserves
+> (0 to 7). A controller set up for 6 no longer finds a Slice with this sketch: set it to 22.
+> To keep the old number, add the line `build_flags = -DI2C_ADR=6` to
+> `firmware/platformio.ini` and build the sketch again. If there is a `build_flags` line
+> already, add `-DI2C_ADR=6` to it.
 
 > **What the sketch does not guard against.** A thermocouple that has fallen off the
 > heater, or one stuck at a believable temperature, is only caught by the no-rise
@@ -204,7 +206,7 @@ then, and one in dropped input when the drop ends. A line that is malformed or o
 nothing; a good one has no reply. End each line with LF or CR LF: with CR alone nothing runs, and an
 `OFF` takes 5 s. The sketch prints
 setpoint, temperature and duty for both channels once a second. Its I2C address is
-6, the slice's default in `slice.yaml`. An I2C write of two floats, target and
+22, the slice's default in `slice.yaml`. An I2C write of two floats, target and
 ramp, sets both channels. It has the same limits; a target outside them is ignored,
 and `ERR: I2C target refused` is printed on serial.
 Earlier versions of the sketch took targets up to 100. One above 90 is refused now,
