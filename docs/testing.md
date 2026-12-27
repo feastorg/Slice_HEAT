@@ -10,10 +10,11 @@ The board is not built, so nothing has been measured. Values marked "calculated"
 
 - **You need:** two bench supplies, 12 V and 5 A with a current limit, a multimeter, an oscilloscope, a
   thermometer with an insulated tip, three 1 kΩ, two 100 Ω (3 W) and one 3.3 Ω (100 W, on an aluminium plate
-  of about 200 × 200 mm or a heat sink) resistors, an 8 A slow-blow fuse, and a Loaf with an
-  [e-stop chain](https://github.com/feastorg/Loaf_x004/blob/main/docs/controller-wiring/index.md#e-stop).
-  The chain's 5 V comes from a Pi or a USB charger, minus to the Loaf's GND. For step 16: a heater with its
-  own thermal cut-off, and an insulated type K thermocouple.
+  of about 200 × 200 mm or a heat sink) resistors, an 8 A slow-blow fuse, a breadboard strip and jumper
+  wires, and a Loaf with an [e-stop
+  chain](https://github.com/feastorg/Loaf_x004/blob/main/docs/controller-wiring/index.md#e-stop). The
+  chain's 5 V comes from a Pi or a USB charger, minus to the Loaf's GND. For step 16: a heater with its own
+  thermal cut-off, and an insulated type K thermocouple.
 - **The danger is a heater that stays on.** Up to step 14 the loads take 1.4 W each, even if they never go
   off. Steps 15 and 16 can burn you and start a fire: stay, a hand near the heater supply's switch.
 - **"Switch on"** means: the Loaf's 12 V, then USB, then the heater supply on J6. **"Switch off"** means:
@@ -51,10 +52,10 @@ The board is not built, so nothing has been measured. Values marked "calculated"
 5. Output off. Second supply at 12 V, limit 0.5 A, output off: **minus to J6 − first** (the lower terminal),
    then plus to J6 +. A 100 Ω on J4 and one on J5. Outputs on, the J2 one first. The second supply falls
    below 5 mA once C18 is charged. If not: off, back to step 2.
-6. The three ways to stop a heater, without a sketch. Switch both outputs off before you move a wire. Three
-   wires, each with a 1 kΩ in it, all from the Nano's 5V hole (right row, fourth from the top): the first to
-   J2 pin 6 (ESTOP), the second to the D12 hole (left row, the lowest), the third to the D11 and D10 holes
-   (the two above it).
+6. The three ways to stop a heater, without a sketch. Switch both outputs off before you move a wire. One
+   jumper wire goes from the Nano's 5V hole (right row, fourth from the top) to a breadboard strip. From
+   there three wires, each with a 1 kΩ in it: the first to J2 pin 6 (ESTOP), the second to the D12 hole
+   (left row, the lowest), the third to the D11 and D10 holes (the two above it).
    - Before you switch on, check that the first wire is in the sixth hole from the top, marked ESTOP. Pin 9
      has 12 V.
    - All three in: the second supply shows 0.22 to 0.27 A (calculated), and J4 and J5 read 12 V each.
