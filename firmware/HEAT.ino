@@ -39,7 +39,7 @@
 //   "C\n" clears the E-stop latch. Anything else is refused with ERR and
 //   changes nothing. A full receive buffer turns the heaters off
 //   (pollOverrun).
-//   I2C (address 6): two floats, target and ramp, applied to both
+//   I2C (address 22): two floats, target and ramp, applied to both
 //   channels, or refused with ERR on serial when out of the serial command's
 //   range or NAN; one byte 0x43 clears the E-stop latch; a read returns
 //   channel 1's temperature and setpoint.
@@ -49,7 +49,9 @@
 #include <bsc_status_led.h>
 #include "max31855.h"
 
-#define I2C_ADR 6
+#ifndef I2C_ADR
+#define I2C_ADR 22
+#endif
 #define MAXTEMP 100.0   // above it: fault
 #define MAXTARGET 90.0  // room for the overshoot
 #define MAXRAMP 10000.0

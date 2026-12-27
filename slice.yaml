@@ -23,7 +23,7 @@ hardware:
     J6: 13.5
 interfaces:
   host:
-    address_default: 6
+    address_default: 22
 metadata:
   tags:
   - heater-control

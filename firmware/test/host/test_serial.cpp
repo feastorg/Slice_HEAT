@@ -49,6 +49,7 @@ int main()
     chip[0] = chip[1] = celsius(20);
     hostLevel[ESTOP] = HIGH;
     setup();
+    CHECK(Wire.address == 22); // slice.yaml, address_default
     run(1500);
     CHECK(!heating(PWM1) && !heating(PWM2));
 
