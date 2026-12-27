@@ -9,8 +9,8 @@ The board is not built, so nothing has been measured. Values marked "calculated"
 `firmware/HEAT.ino`, is a draft and has not run on a board. Its host tests are in `firmware/test/host`.
 
 - **You need:** two bench supplies, 12 V and 5 A with a current limit, a multimeter, an oscilloscope, a
-  thermometer with an insulated tip, three 1 kΩ, two 100 Ω (3 W) and one 3.3 Ω (100 W, on a heat sink)
-  resistors, an 8 A slow-blow fuse, and a Loaf with an
+  thermometer with an insulated tip, three 1 kΩ, two 100 Ω (3 W) and one 3.3 Ω (100 W, on an aluminium plate
+  of about 200 × 200 mm or a heat sink) resistors, an 8 A slow-blow fuse, and a Loaf with an
   [e-stop chain](https://github.com/feastorg/Loaf_x004/blob/main/docs/controller-wiring/index.md#e-stop).
   The chain's 5 V comes from a Pi or a USB charger, minus to the Loaf's GND. For step 16: a heater with its
   own thermal cut-off, and an insulated type K thermocouple.
@@ -55,6 +55,8 @@ The board is not built, so nothing has been measured. Values marked "calculated"
    wires, each with a 1 kΩ in it, all from the Nano's 5V hole (right row, fourth from the top): the first to
    J2 pin 6 (ESTOP), the second to the D12 hole (left row, the lowest), the third to the D11 and D10 holes
    (the two above it).
+   - Before you switch on, check that the first wire is in the sixth hole from the top, marked ESTOP. Pin 9
+     has 12 V.
    - All three in: the second supply shows 0.22 to 0.27 A (calculated), and J4 and J5 read 12 V each.
    - One wire out at a time, the others in: below 5 mA each time. ESTOP out is the hardware stop alone.
    - If a load stays on with a wire out: outputs off, do not use the board. If none does: outputs off. Take
@@ -99,32 +101,42 @@ Opening the serial port resets the Nano: both heaters go off. J6's supply stays 
 
 ## At its limits
 
-15. 3.5 A, one heater at a time ([#4](https://github.com/feastorg/Slice_HEAT/issues/4)). **If the heater
-    stays on, only you stop it: at 3.5 A neither the sketch, the supply's limit nor the fuse does.** The
-    3.3 Ω stands on metal or tile, away from all that burns: 40 W, too hot to touch. The fuse goes in J6's
-    plus wire.
-    - J6's supply still off, stop pressed: 12 V on, USB in, and upload with `build_flags = -DNO_RISE_MS=0`
-      in `platformio.ini`. That turns the check of step 11 off. Then switch off.
-    - The 3.3 Ω on J4, J6's supply at 12 V, limit 4 A. Release the stop, switch on, `1,90,0`, and turn the
-      supply down until it shows 3.5 A (about 11.7 V). J6 + to J4 + reads 0.20 V or less, and J4 − to J6 −
-      0.15 V or less (calculated).
-    - 30 minutes. Read the tabs of Q1 and Q2 after 5, 15 and 30: **stop at 85 °C**, my own limit. The tabs
-      are live: an insulated tip only, and never the board's own thermocouples.
-    - `OFF`, while it is hot: below 5 mA. If not: heater supply off, and do not use the board. Either way
-      switch off and let it cool. Then the same on J5 with `2,90,0`, Q3 and Q4.
-    - Take `build_flags` out, upload as above, switch off, and clear J3 to J5.
+15. 3.5 A, one heater at a time ([#4](https://github.com/feastorg/Slice_HEAT/issues/4)). **If a heater stays
+    on, only you stop it: at 3.5 A neither the supply's limit nor the fuse opens.** The 3.3 Ω stands on
+    metal or tile, away from all that burns: 40 W, too hot to touch. The fuse goes in J6's plus wire.
+    - Everything switched off. The 3.3 Ω goes on J4, the wires on J3 stay. J6's supply at 12 V, limit 4 A.
+      Switch on, `1,90,0`, and turn the supply down until it shows 3.5 A (about 11.7 V). J6 + to J4 + reads
+      0.20 V or less, and J4 − to J6 − 0.15 V or less (calculated).
+    - **30 minutes, and every 90 s send `OFF` and at once `1,90,0`.** The sketch takes this load for a
+      sensor that has fallen off, and switches it off after 2 minutes. That is what protects you if you are
+      called away. Duty 1 shows 100. If `ERR: NO RISE` comes, send `1,90,0` and add the time that it was
+      off.
+    - Read the tabs of Q1 and Q2 after 5, 15 and 30 minutes, just before an `OFF`: **stop at 85 °C**, my own
+      limit. The tabs are live: an insulated tip only, and never the board's own thermocouples.
+    - While it is hot, press the stop: below 5 mA. If not: heater supply off, and do not use the board.
+      Either way switch off and let it cool. Release the stop. Then the same on J5 with `2,90,0`, Q3 and Q4,
+      and `OFF` instead of the stop. Switch off, and take the load off.
 
     **If you have an electronic load** (60 W or more), it replaces the 3.3 Ω. With everything off: its plus
-    on J4 +, its minus on J4 −. Constant current, 0 A before every `1,90,0`, and back to 0 A after every
-    `OFF`, stop or fault: at 0 V it acts like a short. Heater on, then slowly up to 3.5 A.
+    on J4 +, its minus on J4 −. Its minus must not be earthed: that would bypass Q2. Constant current, 0 A
+    before every `1,90,0`, and back to 0 A after every `OFF`, stop or fault: at 0 V it acts like a short.
+    Heater on, then slowly up to 3.5 A. That is again every 90 s, so for the 30 minutes the resistor is
+    easier.
 
-16. One real heater on J4, in its place (in water, if it is made for that), with its cut-off in series and
-    the fuse. Its thermocouple is on it and on TC1, a short wire on TC2. J6's supply is back at 12 V. **The
-    cut-off is what stops a fire if both transistors fail.** Switch on, `1,40,0`, and stay.
-    - The temperature rises within a minute. If it falls, the thermocouple is reversed; if it does neither,
-      it is off the heater: `OFF`, then switch off.
-    - It levels off near 40 °C and the duty falls. Above 50 °C: `OFF`, and heater supply off.
-    - `OFF`, wait until it is cold, switch off. Repeat with the second heater on J5 and TC2.
+16. One real heater on J4, in its place (in water, if it is made for that). Everything switched off first.
+    - Its own two wires read 3.4 Ω or more, and over 1 MΩ to its metal case. Its cut-off sits on the heater
+      itself, in series, and conducts. The 8 A fuse is in J6's plus wire. **The cut-off is what stops a fire
+      if both transistors fail.**
+    - Take the short wire off TC1. The thermocouple goes there, fixed firmly to the hottest part of the
+      heater. The short wire on TC2 stays for now.
+    - **Before any heat:** 12 V and USB on, J6's supply still off. Warm the thermocouple's tip in your hand:
+      temperature 1 rises. If it falls, swap its wires. If it does not move, it is on the wrong input or a
+      short wire is still in: do not go on.
+    - J6's supply at 12 V, limit 4 A, on. `1,40,0`, and stay. The temperature rises within a minute, levels
+      off near 40 °C, and the duty falls.
+    - **Above 50 °C, or full duty with no rise after a minute: the heater supply off first, then `OFF`.**
+    - `OFF`, wait until it is cold, switch off. For heater 2 on J5, **move the short wire from TC2 to TC1**
+      and the thermocouple to TC2. Then do all of this again with `2,40,0`, from the resistance on.
 
 **A board that passes this page is still not ready to heat unattended.** The sketch is a draft: it has no
 command timeout, so a heater runs on when the controller dies. Every heater keeps its cut-off and the fuse.
@@ -147,4 +159,5 @@ board's stamp, the instruments and the sketch's commit.
 | 11: time to NO RISE | 2 minutes or more | | |
 | 15: drop, + side / − side / hottest tab | 0.20 V / 0.15 V or less / below 85 °C | | |
 | 16: highest temperature, heater 1 / 2 | below 50 °C | | |
+| 16: heater 1 / 2, to its case | 3.4 Ω or more, over 1 MΩ | | |
 | 3, 10, 12, 13 and 14: as written | yes | | |
